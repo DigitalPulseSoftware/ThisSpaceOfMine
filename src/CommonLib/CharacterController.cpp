@@ -89,7 +89,7 @@ namespace tsom
 	{
 		UpdatePosition(character);
 
-		Nz::Vector3f velocity = character.GetLinearVelocity();
+		auto [linearVel, angularVel] = character.GetLinearAndAngularVelocity();
 		Nz::Vector3f up = character.GetUp();
 
 		m_gravityForce = (m_gravityController) ? m_gravityController->ComputeGravity(m_characterPosition) : GravityForce::Zero();
@@ -105,7 +105,7 @@ namespace tsom
 			{
 				// Apply gravity
 				Nz::Vector3f position = character.GetPosition();
-				velocity += m_gravityForce.acceleration * m_gravityForce.direction * m_gravityForce.factor * elapsedTime;
+				linearVel += m_gravityForce.acceleration * m_gravityForce.direction * m_gravityForce.factor * elapsedTime;
 			}
 
 			movementRotation = character.GetRotation();
@@ -123,7 +123,7 @@ namespace tsom
 				if (characterInputs.jump)
 				{
 					if (character.IsOnGround())
-						velocity += up * Constants::PlayerJumpPower;
+						linearVel += up * Constants::PlayerJumpPower;
 				}
 			}
 
@@ -151,6 +151,15 @@ namespace tsom
 
 			if (characterInputs.moveRight)
 				desiredVelocity += movementRotation * Nz::Vector3f::Right();
+
+			if (!hasGravity)
+			{
+				if (characterInputs.rollLeft)
+					angularVel += movementRotation * Nz::Vector3f::UnitZ() * 30.f;
+
+				if (characterInputs.rollRight)
+					angularVel -= movementRotation * Nz::Vector3f::UnitZ() * 30.f;
+			}
 		}
 
 		if (desiredVelocity != Nz::Vector3f::Zero())
@@ -173,16 +182,18 @@ namespace tsom
 			desiredImpact = 0.2f;
 		else if (hasGravity)
 		{
-			desiredVelocity += velocity.Project(m_gravityForce.direction);
+			desiredVelocity += linearVel.Project(m_gravityForce.direction);
 			desiredImpact = (character.IsOnGround()) ? 0.25f : 0.1f;
 		}
 		else
 		{
-			desiredVelocity += velocity;
+			desiredVelocity += linearVel;
 			desiredImpact = 0.01f;
 		}
 
-		character.SetLinearVelocity(Lerp(velocity, desiredVelocity, desiredImpact));
+		linearVel = Lerp(linearVel, desiredVelocity, desiredImpact);
+
+		character.SetLinearAndAngularVelocity(linearVel, angularVel);
 
 		if (m_shipController)
 			m_shipController->PreSimulate(*this, elapsedTime);

@@ -72,6 +72,12 @@ namespace tsom
 
 						serializer &= characterInputs.pitch;
 						serializer &= characterInputs.yaw;
+
+						if (serializer.GetProtocolVersion() >= BuildVersion(0, 6, 2))
+						{
+							serializer &= characterInputs.rollLeft;
+							serializer &= characterInputs.rollRight;
+						}
 					},
 					[&](PlayerInputs::Ship& shipInputs)
 					{

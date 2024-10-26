@@ -1038,6 +1038,8 @@ namespace tsom
 					characterInputs.moveBackward = Nz::Keyboard::IsKeyPressed(Nz::Keyboard::Scancode::S);
 					characterInputs.moveLeft = Nz::Keyboard::IsKeyPressed(Nz::Keyboard::Scancode::A);
 					characterInputs.moveRight = Nz::Keyboard::IsKeyPressed(Nz::Keyboard::Scancode::D);
+					characterInputs.rollLeft = Nz::Keyboard::IsKeyPressed(Nz::Keyboard::Scancode::Q);
+					characterInputs.rollRight = Nz::Keyboard::IsKeyPressed(Nz::Keyboard::Scancode::E);
 					characterInputs.sprint = Nz::Keyboard::IsKeyPressed(Nz::Keyboard::VKey::LShift);
 				}
 
