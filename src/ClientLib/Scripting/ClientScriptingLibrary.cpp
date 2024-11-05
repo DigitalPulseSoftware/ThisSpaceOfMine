@@ -10,13 +10,17 @@
 #include <Nazara/Core/FilesystemAppComponent.hpp>
 #include <Nazara/Graphics/MaterialInstance.hpp>
 #include <Nazara/Graphics/Model.hpp>
+#include <Nazara/Graphics/PredefinedMaterials.hpp>
 #include <Nazara/Graphics/TextureAsset.hpp>
+#include <Nazara/Graphics/PropertyHandler/TexturePropertyHandler.hpp>
 #include <NazaraUtils/FunctionTraits.hpp>
 #include <fmt/format.h>
 #include <sol/state.hpp>
 
 SOL_BASE_CLASSES(Nz::Model, Nz::InstancedRenderable);
+SOL_BASE_CLASSES(Nz::TexturePropertyHandler, Nz::PropertyHandler);
 SOL_DERIVED_CLASSES(Nz::InstancedRenderable, Nz::Model);
+SOL_DERIVED_CLASSES(Nz::PropertyHandler, Nz::TexturePropertyHandler);
 
 namespace tsom
 {
@@ -28,6 +32,7 @@ namespace tsom
 		RegisterAssetLibrary(state);
 		RegisterClientSession(state);
 		RegisterMaterialInstance(state);
+		RegisterMaterialSettings(state);
 		RegisterRenderables(state);
 		RegisterRenderStates(state);
 		RegisterScripts(state);
@@ -119,6 +124,47 @@ namespace tsom
 		);
 	}
 
+	void ClientScriptingLibrary::RegisterMaterialSettings(sol::state& state)
+	{
+		state.new_enum<Nz::ImageType>("ImageType",
+		{
+			{ "E1D",       Nz::ImageType::E1D },
+			{ "E1D_Array", Nz::ImageType::E1D_Array },
+			{ "E2D",       Nz::ImageType::E2D },
+			{ "E2D_Array", Nz::ImageType::E2D_Array },
+			{ "E3D",       Nz::ImageType::E3D },
+			{ "Cubemap",   Nz::ImageType::Cubemap }
+		});
+
+		state.new_usertype<Nz::PropertyHandler>("PropertyHandler");
+
+		state.new_usertype<Nz::TexturePropertyHandler>("TexturePropertyHandler",
+			sol::no_constructor,
+			sol::base_classes, sol::bases<Nz::PropertyHandler>(),
+			sol::meta_function::construct, sol::factories(
+				LuaFunction([](std::string propertyName) { return std::make_unique<Nz::TexturePropertyHandler>(std::move(propertyName)); }),
+				LuaFunction([](std::string propertyName, std::string optionName) { return std::make_unique<Nz::TexturePropertyHandler>(std::move(propertyName), std::move(optionName)); }),
+				LuaFunction([](std::string propertyName, std::string samplerTag, std::string optionName) { return std::make_unique<Nz::TexturePropertyHandler>(std::move(propertyName), std::move(samplerTag), std::move(optionName)); })
+			)
+		);
+
+		state.new_usertype<Nz::MaterialSettings>("MaterialSettings",
+			"AddPass", LuaFunction(Nz::Overload<std::string_view, Nz::MaterialPass>(&Nz::MaterialSettings::AddPass)),
+			//"AddPropertyHandler", &Nz::MaterialSettings::AddPropertyHandler, // FIXME: LuaFunction
+			"AddTextureProperty", sol::overload(
+				LuaFunction(Nz::Overload<std::string, Nz::ImageType>(&Nz::MaterialSettings::AddTextureProperty)),
+				LuaFunction(Nz::Overload<std::string, Nz::ImageType, std::shared_ptr<Nz::TextureAsset>>(&Nz::MaterialSettings::AddTextureProperty)),
+				LuaFunction(Nz::Overload<std::string, Nz::ImageType, std::shared_ptr<Nz::TextureAsset>, const Nz::TextureSamplerInfo&>(&Nz::MaterialSettings::AddTextureProperty))
+			)
+		);
+
+		state.create_named_table("PredefinedMaterials",
+			"AddBasicSettings", LuaFunction(&Nz::PredefinedMaterials::AddBasicSettings),
+			"AddPbrSettings", LuaFunction(&Nz::PredefinedMaterials::AddPbrSettings),
+			"AddPhongSettings", LuaFunction(&Nz::PredefinedMaterials::AddPhongSettings)
+		);
+	}
+
 	void ClientScriptingLibrary::RegisterRenderables(sol::state& state)
 	{
 		state.new_usertype<Nz::InstancedRenderable>("InstancedRenderable",
@@ -147,9 +193,25 @@ namespace tsom
 						params.mesh.center = meshParams.get_or("center", params.mesh.center);
 						params.mesh.texCoordOffset = meshParams.get_or("texCoordOffset", params.mesh.texCoordOffset);
 						params.mesh.texCoordScale = meshParams.get_or("texCoordScale", params.mesh.texCoordScale);
+						params.mesh.vertexDeclaration = meshParams.get_or("vertexDeclaration", params.mesh.vertexDeclaration);
 						params.mesh.vertexOffset = meshParams.get_or("vertexOffset", params.mesh.vertexOffset);
 						params.mesh.vertexRotation = meshParams.get_or<Nz::EulerAnglesf>("vertexRotation", params.mesh.vertexRotation);
 						params.mesh.vertexScale = meshParams.get_or("vertexScale", params.mesh.vertexScale);
+
+						if (sol::optional<sol::protected_function> meshCallback = meshParams["meshCallback"])
+						{
+							params.meshCallback = [cb = std::move(*meshCallback)](const std::shared_ptr<Nz::Mesh>& mesh) -> Nz::Result<void, Nz::ResourceLoadingError>
+							{
+								auto result = cb(mesh);
+								if (!result.valid())
+								{
+									sol::error err = result;
+									return Nz::Err(Nz::ResourceLoadingError::Unsupported);
+								}
+
+								return Nz::Ok();
+							};
+						}
 					}
 				}
 
@@ -214,6 +276,41 @@ namespace tsom
 
 				return texture;
 			})
+		);
+	}
+
+	void ClientScriptingLibrary::RegisterUberShader(sol::state& state)
+	{
+		/*state.new_usertype<Nz::UberShader>("UberShader",
+			sol::meta_function::construct, LuaFunction([]() -> std::shared_ptr<Nz::UberShader>
+			{
+				
+			})
+		);*/
+	}
+
+	void ClientScriptingLibrary::RegisterVertexDeclaration(sol::state& state)
+	{
+		state.new_enum<Nz::VertexLayout>("VertexLayout",
+		{
+			{ "UV_SizeSinCos", Nz::VertexLayout::UV_SizeSinCos },
+			{ "XY", Nz::VertexLayout::XY },
+			{ "XY_Color", Nz::VertexLayout::XY_Color },
+			{ "XY_UV", Nz::VertexLayout::XY_UV },
+			{ "XYZ", Nz::VertexLayout::XYZ },
+			{ "XYZ_Color", Nz::VertexLayout::XYZ_Color },
+			{ "XYZ_Color_UV", Nz::VertexLayout::XYZ_Color_UV },
+			{ "XYZ_Normal", Nz::VertexLayout::XYZ_Normal },
+			{ "XYZ_Normal_UV", Nz::VertexLayout::XYZ_Normal_UV },
+			{ "XYZ_Normal_UV_Tangent", Nz::VertexLayout::XYZ_Normal_UV_Tangent },
+			{ "XYZ_Normal_UV_Tangent_Skinning", Nz::VertexLayout::XYZ_Normal_UV_Tangent_Skinning },
+			{ "UV_SizeSinCos_Color", Nz::VertexLayout::UV_SizeSinCos_Color },
+			{ "XYZ_UV", Nz::VertexLayout::XYZ_UV }
+		});
+
+		state.new_usertype<Nz::VertexDeclaration>("VertexDeclaration",
+			sol::no_constructor,
+			"Get", LuaFunction(&Nz::VertexDeclaration::Get)
 		);
 	}
 }

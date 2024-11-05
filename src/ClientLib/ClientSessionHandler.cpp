@@ -474,6 +474,10 @@ namespace tsom
 		environmentData.transform = envUpdate.transform;
 
 		auto& rootNode = environmentData.rootEntity.get<Nz::NodeComponent>();
+
+		// Find rotation "difference" so that diff * q1 = q2 <=> diff = q2 * q1^-1
+		Nz::Quaternionf rotationDifference = environmentData.transform.rotation * rootNode.GetRotation().GetConjugate();
+
 		rootNode.SetTransform(environmentData.transform.translation, environmentData.transform.rotation);
 
 		auto& rootVisualNode = environmentData.visualRootEntity.get<CameraFollowerComponent>();
@@ -490,8 +494,14 @@ namespace tsom
 			if (Nz::RigidBody3DComponent* rigidBody = entityData.entity.try_get<Nz::RigidBody3DComponent>())
 			{
 				rigidBody->TeleportTo(entityNode.GetGlobalPosition(), entityNode.GetGlobalRotation());
+
 				if (rigidBody->IsStatic())
 					rigidBody->SetReplicationMode(Nz::PhysicsReplication3D::GlobalOnce);
+				else
+				{
+					auto [linearVel, angularVel] = rigidBody->GetLinearAndAngularVelocity();
+					rigidBody->SetLinearAndAngularVelocity(rotationDifference * linearVel, rotationDifference * angularVel);
+				}
 			}
 		}
 	}
@@ -615,7 +625,7 @@ namespace tsom
 
 		entity.emplace<Nz::RigidBody3DComponent>(physSettings, Nz::PhysicsReplication3D::None);
 
-		// Player model (collider for now)
+		// Player model
 		if (!m_playerModel)
 		{
 			m_playerModel.emplace();
@@ -644,13 +654,6 @@ namespace tsom
 			if (m_playerModel->model)
 			{
 				assert(m_playerAnimAssets->referenceSkeleton.IsValid());
-
-				Nz::AnimationParams animParams;
-				animParams.skeleton = &m_playerAnimAssets->referenceSkeleton;
-
-				animParams.jointOffset = params.mesh.vertexOffset;
-				animParams.jointRotation = params.mesh.vertexRotation;
-				animParams.jointScale = params.mesh.vertexScale;
 
 				Nz::MaterialSettings settings;
 				Nz::PredefinedMaterials::AddBasicSettings(settings);
@@ -688,6 +691,13 @@ namespace tsom
 				playerMat->SetTextureProperty("NormalMap", fs.Open<Nz::TextureAsset>("assets/Player/Textures/Soldier_Normal.png"));
 
 				m_playerModel->model->SetMaterial(0, std::move(playerMat));
+
+				Nz::AnimationParams animParams;
+				animParams.skeleton = &m_playerAnimAssets->referenceSkeleton;
+
+				animParams.jointOffset = params.mesh.vertexOffset;
+				animParams.jointRotation = params.mesh.vertexRotation;
+				animParams.jointScale = params.mesh.vertexScale;
 
 				m_playerAnimAssets->idleAnimation = fs.Load<Nz::Animation>("assets/Player/Idle.fbx", animParams);
 				m_playerAnimAssets->runningAnimation = fs.Load<Nz::Animation>("assets/Player/Running.fbx", animParams);
