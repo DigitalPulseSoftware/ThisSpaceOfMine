@@ -5,6 +5,7 @@
 #include <CommonLib/Scripting/MathScriptingLibrary.hpp>
 #include <CommonLib/Direction.hpp>
 #include <CommonLib/Scripting/ScriptingUtils.hpp>
+#include <CommonLib/Utility/SignedDistanceFunctions.hpp>
 #include <Nazara/Core/Time.hpp>
 #include <Nazara/Math/Box.hpp>
 #include <Nazara/Math/EulerAngles.hpp>
@@ -28,6 +29,7 @@ namespace tsom
 		RegisterEulerAngles<float>(state, "EulerAnglesf");
 		RegisterPerlinNoise(state);
 		RegisterQuaternion<float>(state, "Quaternionf");
+		RegisterSignedDistance(state);
 		RegisterTime(state);
 		RegisterVector2<float>(state, "Vec2f");
 		RegisterVector2<int>(state, "Vec2i");
@@ -129,6 +131,14 @@ namespace tsom
 			"w", &Nz::Quaternion<T>::w,
 			sol::meta_function::multiplication, sol::overload(Nz::Overload<const Nz::Quaternion<T>&>(&Nz::Quaternion<T>::operator*), Nz::Overload<const Nz::Vector3<T>&>(&Nz::Quaternion<T>::operator*)),
 			sol::meta_function::to_string, &Nz::Quaternion<T>::ToString
+		);
+	}
+
+	void MathScriptingLibrary::RegisterSignedDistance(sol::state& state)
+	{
+		state.create_named_table("SignedDistance",
+			"RoundBox", &sdRoundBox,
+			"Torus", &sdTorus
 		);
 	}
 

@@ -64,7 +64,7 @@ namespace tsom
 			struct PlanetSettings
 			{
 				float cornerRadius = 0.f;
-				Nz::Vector3ui chunkCount = Nz::Vector3ui(5);
+				Nz::Vector3ui chunkCount = Nz::Vector3ui(10);
 				std::size_t seed = 42;
 				std::string scriptName = "bob";
 			};

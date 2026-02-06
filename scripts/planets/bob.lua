@@ -5,7 +5,7 @@ local chunksize = 32
 local minGrenerationFreeHeight = 0 -- Generation height limit used to make generation faster if we want empty chunks to allow players to build tall things
 local baseFreeHeight = 30 -- Should be greater than minFreeHeight, difference between both will define max generation height from baseFreeHeight
 
-return function (chunk, seed)
+return function (chunk, seed, chunkDims)
     perlin:reseed(seed)
 
     local blockLibrary = chunk:GetBlockLibrary()
@@ -29,7 +29,7 @@ return function (chunk, seed)
     local planet = chunk:GetContainer()
     local chunkIndices = chunk:GetIndices()
     
-    local maxHeight = (chunksize * planet:GetChunkCount()^(1/3))/2;
+    local maxHeight = (chunksize * chunkDims.x)/2;
     local maxGenerationHeight = maxHeight - minGrenerationFreeHeight
     local baseHeight = maxHeight - baseFreeHeight -- Only works for planets with the same number of chunks in all the directions
     
@@ -45,21 +45,23 @@ return function (chunk, seed)
         for y = 0, chunksize - 1 do
             for x = 0, chunksize - 1 do
                 local blockPos = planet:GetBlockIndices(chunkIndices, Vec3ui(x, y, z))
-                local blockPosNorm, distToCenter = Vec3f(blockPos.x * 1.0, blockPos.y * 1.0, blockPos.z * 1.0):GetNormal()
-                distToCenter = math.max(math.abs(blockPos.x + 0.5), math.abs(blockPos.y + 0.5), math.abs(blockPos.z + 0.5))
-                
-                if distToCenter > maxGenerationHeight then
+                local blockPosScaled = Vec3f(blockPos.x * 0.5, blockPos.y * 0.5, blockPos.z * 0.5)
+                local blockPosNorm, distToCenter = blockPosScaled:GetNormal()
+                --distToCenter = math.max(math.abs(blockPos.x * 0.5 + 0.5), math.abs(blockPos.y * 0.5 + 0.5), math.abs(blockPos.z * 0.5 + 0.5))
+                distToCenter = SignedDistance.RoundBox(blockPosScaled, Vec3f(baseHeight), 16.0)
+
+                if distToCenter > baseFreeHeight then
                     table.insert(content, emptyBlock)
                     goto continue
                 end
+
+                local blockPresence = perlin:normalizedOctave3D_01(blockPosScaled.x * caveScale, blockPosScaled.y * caveScale, blockPosScaled.z * caveScale, 4, 0.1)
                 
-                local blockPresence = perlin:normalizedOctave3D_01(blockPos.x * caveScale, blockPos.y * caveScale, blockPos.z * caveScale, 4, 0.1)
-                
-                if distToCenter <= baseHeight then
+                if distToCenter <= -32.0 then
                     if blockPresence >= 0.3 and blockPresence <= 0.7 then
-                        if distToCenter <= baseHeight-5 then
+                        if distToCenter <= -5 then
                             table.insert(content, stoneBlock)
-                        elseif distToCenter <= baseHeight then
+                        else
                             table.insert(content, dirtBlock)
                         end
                     else
@@ -88,7 +90,7 @@ return function (chunk, seed)
                     end
                     spikeHeight = (1-mountainous) * spikeHeight * 20
                     
-                    local height = baseHeight + heightVariation1 + heightVariation2 + spikeHeight
+                    local height = heightVariation1 + heightVariation2 + spikeHeight
                     
                     if distToCenter <= height then
                         if distToCenter >= height - spikeHeight then
@@ -111,6 +113,6 @@ return function (chunk, seed)
             end
         end
     end
-    
+
     chunk:Reset(content)
 end

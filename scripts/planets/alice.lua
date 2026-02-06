@@ -1,6 +1,6 @@
 local perlin = PerlinNoise()
 local chunksize = 32
-local scale = 0.02
+local scale = 0.02 / 2
 local freespace = 30
 
 return function (chunk, seed, chunkcount)
@@ -41,7 +41,8 @@ return function (chunk, seed, chunkcount)
                 end
 
                 depth = depth - freespace
-                
+                depth = depth * 0.5
+
                 local presence = perlin:normalizedOctave3D_01(blockPos.x * scale, blockPos.y * scale, blockPos.z * scale, 4, 0.5)
                 if depth < 20 then
                     presence = presence * math.max(depth / 20.0, 1.0)
