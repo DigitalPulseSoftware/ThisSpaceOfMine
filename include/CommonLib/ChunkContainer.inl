@@ -13,7 +13,7 @@ namespace tsom
 
 	inline BlockIndices ChunkContainer::GetBlockIndices(const ChunkIndices& chunkIndices, const Nz::Vector3ui& indices) const
 	{
-		return chunkIndices * Nz::Int32(ChunkSize) + BlockIndices(indices.x, indices.z, indices.y) - BlockIndices(Nz::Int32(ChunkSize)) / 2;
+		return chunkIndices * Nz::Int32(ChunkSize) + BlockIndices(indices) - BlockIndices(Nz::Int32(ChunkSize)) / 2;
 	}
 
 	inline ChunkIndices ChunkContainer::GetChunkIndicesByBlockIndices(const BlockIndices& indices, Nz::Vector3ui* localIndices) const
@@ -35,7 +35,7 @@ namespace tsom
 				return (val < 0) ? val + int(ChunkSize) : val;
 			});
 
-			*localIndices = Nz::Vector3ui(Nz::SafeCast<unsigned int>(localBlockIndices.x), Nz::SafeCast<unsigned int>(localBlockIndices.z), Nz::SafeCast<unsigned int>(localBlockIndices.y));
+			*localIndices = Nz::Vector3ui(Nz::SafeCast<unsigned int>(localBlockIndices.x), Nz::SafeCast<unsigned int>(localBlockIndices.y), Nz::SafeCast<unsigned int>(localBlockIndices.z));
 		}
 
 		return chunkIndices;

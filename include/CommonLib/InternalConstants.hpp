@@ -24,7 +24,7 @@ namespace tsom::Constants
 	constexpr std::size_t TargetInputBufferSize = 3;
 
 	// Serialization constants
-	constexpr Nz::UInt32 ChunkBinaryVersion = 1;
+	constexpr Nz::UInt32 ChunkBinaryVersion = 2;
 }
 
 #endif // TSOM_COMMONLIB_INTERNALCONSTANTS_HPP

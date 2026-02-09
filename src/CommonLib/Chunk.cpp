@@ -161,7 +161,6 @@ namespace tsom
 		auto GetNeighborBlock = [&](Nz::Vector3ui indices, Direction direction) -> std::optional<BlockIndex>
 		{
 			ChunkIndices chunkIndices = m_indices;
-			std::swap(chunkIndices.y, chunkIndices.z);
 
 			for (unsigned int axis : { 0, 1, 2 })
 			{
@@ -190,8 +189,6 @@ namespace tsom
 					index -= posOffset;
 				}
 			}
-
-			std::swap(chunkIndices.y, chunkIndices.z);
 
 			if (chunkIndices != m_indices)
 			{
@@ -294,7 +291,7 @@ namespace tsom
 	Nz::EnumArray<Nz::BoxCorner, Nz::Vector3f> Chunk::ComputeBlockCorners(const Nz::Vector3ui& indices) const
 	{
 		Nz::Vector3f blockPos = (Nz::Vector3f(indices) - Nz::Vector3f(m_size) * 0.5f) * m_blockSize;
-		Nz::Boxf box(blockPos.x, blockPos.z, blockPos.y, m_blockSize, m_blockSize, m_blockSize);
+		Nz::Boxf box(blockPos.x, blockPos.y, blockPos.z, m_blockSize, m_blockSize, m_blockSize);
 		return box.GetCorners();
 	}
 
@@ -319,7 +316,7 @@ namespace tsom
 		Nz::UInt32 chunkBinaryVersion;
 		byteStream >> chunkBinaryVersion;
 
-		if (chunkBinaryVersion != Constants::ChunkBinaryVersion)
+		if (chunkBinaryVersion == 0 || chunkBinaryVersion > Constants::ChunkBinaryVersion)
 			throw std::runtime_error("incompatible chunk version");
 
 		Nz::Vector3ui chunkSize;
@@ -367,6 +364,22 @@ namespace tsom
 
 				blockIndex = deserializationIndices[value];
 			}
+		}
+
+		if (chunkBinaryVersion < 2)
+		{
+			std::vector<BlockIndex> flippedBlocks(m_size.x * m_size.y * m_size.z);
+			for (unsigned int z = 0; z < m_size.z; ++z)
+			{
+				for (unsigned int y = 0; y < m_size.y; ++y)
+				{
+					for (unsigned int x = 0; x < m_size.x; ++x)
+					{
+						flippedBlocks[GetBlockLocalIndex({ x, y, z })] = m_blocks[GetBlockLocalIndex({ x, z, y })];
+					}
+				}
+			}
+			m_blocks = std::move(flippedBlocks);
 		}
 
 		OnChunkReset();

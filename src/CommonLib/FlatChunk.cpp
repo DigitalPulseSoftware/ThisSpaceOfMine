@@ -10,7 +10,7 @@ namespace tsom
 {
 	std::pair<std::shared_ptr<Nz::Collider3D>, Nz::Vector3f> FlatChunk::BuildBlockCollider(const Nz::Vector3ui& blockIndices, float scale) const
 	{
-		Nz::Vector3f offset = (Nz::Vector3f(blockIndices.x, blockIndices.z, blockIndices.y) - Nz::Vector3f(m_size) * 0.5f + Nz::Vector3f(0.5f)) * m_blockSize;
+		Nz::Vector3f offset = (Nz::Vector3f(blockIndices.x, blockIndices.y, blockIndices.z) - Nz::Vector3f(m_size) * 0.5f + Nz::Vector3f(0.5f)) * m_blockSize;
 		return { std::make_shared<Nz::BoxCollider3D>(Nz::Vector3f(m_blockSize * scale)), offset };
 	}
 
@@ -42,7 +42,7 @@ namespace tsom
 		if (indices.x < 0.f || indices.y < 0.f || indices.z < 0.f)
 			return std::nullopt;
 
-		Nz::Vector3ui pos(indices.x, indices.z, indices.y);
+		Nz::Vector3ui pos(indices.x, indices.y, indices.z);
 		if (pos.x >= m_size.x || pos.y >= m_size.y || pos.z >= m_size.z)
 			return std::nullopt;
 
@@ -130,8 +130,8 @@ namespace tsom
 				}
 			}
 
-			Nz::Vector3f startOffset(startPos->x, startPos->z, startPos->y);
-			Nz::Vector3f endOffset(endX + 1, endZ + 1, endY + 1);
+			Nz::Vector3f startOffset(startPos->x, startPos->y, startPos->z);
+			Nz::Vector3f endOffset(endX + 1, endY + 1, endZ + 1);
 
 			Nz::Vector3f pos = startOffset - halfDims;
 			Nz::Vector3f size = endOffset - startOffset;
