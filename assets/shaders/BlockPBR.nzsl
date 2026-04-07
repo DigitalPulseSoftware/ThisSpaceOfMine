@@ -110,7 +110,8 @@ import Pi from Math.Constants;
 
 struct FragOut
 {
-	[location(0)] RenderTarget0: vec4[f32],
+	[location(0)] color: vec4[f32],
+	[location(1)] normal: vec4[f32],
 	[builtin(frag_depth), cond(DistanceDepth)] fragdepth: f32,
 }
 
@@ -218,7 +219,7 @@ fn UnpackNormal(texData: vec2[f32]) -> vec3[f32]
 }
 
 [export]
-fn ComputeLighting(input: VertOut) -> vec4[f32]
+fn ComputeLighting(input: VertOut, out normalOut: vec3[f32]) -> vec4[f32]
 {
 	let blockData = MaterialData.globalBlockData.blocks[input.blockIndex];
 
@@ -288,6 +289,8 @@ fn ComputeLighting(input: VertOut) -> vec4[f32]
 	}
 	else
 		normal = normalize(input.normal);
+
+	normalOut = normal;
 
 	let albedo = color.xyz;
 
@@ -365,16 +368,21 @@ fn ComputeLighting(input: VertOut) -> vec4[f32]
 	}
 
 	let ambient = (0.05).rrr * albedo * ao;
-	return vec4[f32](ambient + lightRadiance, color.a);
+	let finalColor = ambient + lightRadiance;
+	//finalColor = finalColor / (finalColor + vec3[f32](1.0, 1.0, 1.0));
+
+	return vec4[f32](finalColor, color.a);
 }
 
 [export, entry(frag), cond(!DepthPass)]
 fn FragMain(input: VertOut) -> FragOut
 {
-	let color = ComputeLighting(input);
+	let normal: vec3[f32];
+	let color = ComputeLighting(input, out normal);
 
 	let output: FragOut;
-	output.RenderTarget0 = color;
+	output.color = color;
+	output.normal = vec4[f32](input.normal, 1.0);
 	return output;
 }
 
@@ -386,7 +394,7 @@ fn FragDepthDist(input: VertOut) -> FragOut
 	let color = ComputeColor(input);
 
 	let output: FragOut;
-	output.RenderTarget0 = color;
+	output.color = color;
 
 	let dist = distance(viewerData.eyePosition, input.worldPos);
 	output.fragdepth = dist / viewerData.farPlane;
@@ -400,7 +408,7 @@ fn FragDepth(input: VertOut) -> FragOut
 	let color = ComputeColor(input);
 
 	let output: FragOut;
-	output.RenderTarget0 = color;
+	output.color = color;
 	return output;
 }
 

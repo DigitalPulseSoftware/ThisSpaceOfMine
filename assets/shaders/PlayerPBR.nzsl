@@ -255,7 +255,7 @@ fn ComputeLighting(color: vec3[f32], input: VertOut) -> vec3[f32]
 		ambient *= MaterialAmbientOcclusionMap.Sample(input.uv).x;
 
 	let finalColor = ambient + lightRadiance;
-	finalColor = finalColor / (finalColor + vec3[f32](1.0, 1.0, 1.0));
+	//finalColor = finalColor / (finalColor + vec3[f32](1.0, 1.0, 1.0));
 
 	return finalColor;
 }

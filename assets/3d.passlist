@@ -24,7 +24,7 @@ passlist "Forward Passlist"
     pass "ForwardPass"
     {
         impl "Forward"
-        output "Output" "ForwardOutput"
+        output "Output0" "ForwardOutput"
         {
             clearcolor "Viewer"
         }
@@ -60,7 +60,7 @@ passlist "Forward Passlist"
             Shader "PostProcess.GammaCorrection"
         }
 
-        input "Input" "AtmosphereOutput"
+        input "Input0" "AtmosphereOutput"
         output "Output" "Gamma corrected"
     }
 

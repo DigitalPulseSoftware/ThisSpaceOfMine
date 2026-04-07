@@ -7,6 +7,7 @@
 #include <ClientLib/ClientFramePipeline.hpp>
 #include <ClientLib/RenderConstants.hpp>
 #include <ClientLib/Rendering/AtmosphereScatteringPipelinePass.hpp>
+#include <ClientLib/Rendering/ScreenSpaceAmbientOcclusionPipelinePass.hpp>
 #include <ClientLib/Systems/AnimationSystem.hpp>
 #include <ClientLib/Systems/CameraFollowerSystem.hpp>
 #include <ClientLib/Systems/NetworkMovementInterpolationSystem.hpp>
@@ -143,6 +144,7 @@ namespace tsom
 
 			// TODO: Find a better place
 			tsom::AtmosphereScatteringPipelinePass::Register(world);
+			tsom::ScreenSpaceAmbientOcclusionPipelinePass::Register();
 
 			auto renderWindow = std::make_shared<Nz::RenderWindow>(swapchain);
 

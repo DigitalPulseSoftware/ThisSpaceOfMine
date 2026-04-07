@@ -1,0 +1,84 @@
+[nzsl_version("1.1")]
+module TSOM.SSAO;
+
+import VertexShader, VertOut from Engine.FullscreenVertex;
+
+[layout(std140)]
+struct PassData
+{
+    kernelSize: u32,
+    bias: f32,
+    radius: f32,
+    samples: array[vec3[f32], 64]
+}
+
+[layout(std140)]
+struct ViewerData
+{
+    invProjMatrix: mat4[f32],
+    projectionMatrix: mat4[f32],
+    viewMatrix: mat4[f32],
+    renderTargetSize: vec2[f32]
+}
+
+external
+{
+    [binding(0)] passData: uniform[PassData],
+    [binding(1)] viewerData: uniform[ViewerData],
+	[binding(2)] noiseTexture: sampler2D[f32],
+	[binding(3)] colorTexture: sampler2D[f32],
+	[binding(4)] normalTexture: sampler2D[f32],
+	[binding(5)] depthTexture: sampler2D[f32],
+}
+
+struct FragOut
+{
+	[location(0)] color: vec4[f32]
+}
+
+[entry(frag), depth_write(less)]
+fn main(input: VertOut) -> FragOut
+{
+    let color = colorTexture.Sample(input.uv);
+    let depth = depthTexture.Sample(input.uv).x;
+    let randomVec = normalize(noiseTexture.Sample(input.uv * viewerData.renderTargetSize / 4.0).xyz);
+
+    // Normal (Worldspace to viewspace)
+    let normal = normalTexture.Sample(input.uv).xyz;
+    normal = mat3(viewerData.viewMatrix) * normal;
+
+	let viewspace = vec4[f32](input.uv * 2.0 - (1.0).xx, depth, 1.0);
+	let viewPos = viewerData.invProjMatrix * viewspace;
+	let viewPos = viewPos.xyz / viewPos.w;
+
+    let tangent = normalize(randomVec - normal * dot(randomVec, normal));
+    let bitangent = cross(normal, tangent);
+    let tbn = mat3[f32](tangent, bitangent, normal);
+
+    // iterate over the sample kernel and calculate occlusion factor
+    let occlusion = 0.0;
+    for i in 0 -> passData.kernelSize
+    {
+        // get sample position
+        let samplePos = tbn * passData.samples[i]; // from tangent to view-space
+        samplePos = viewPos + samplePos * passData.radius;
+
+        // project sample position (to sample texture)
+        let offset = viewerData.projectionMatrix * vec4[f32](samplePos, 1.0);
+        let offset = (offset.xy / offset.w) * 0.5 + (0.5).xx;
+
+        // get sample depth
+        let sampleDepth = depthTexture.Sample(offset).x;
+
+        // range check & accumulate
+		let rangeCheck = smoothstep(0.0, 1.0, passData.radius / abs(sampleDepth - viewPos.z));
+        occlusion += select(sampleDepth < samplePos.z + passData.bias, 1.0, 0.0) * rangeCheck;  
+    }
+    occlusion = 1.0 - occlusion / f32(passData.kernelSize);
+	occlusion = pow(occlusion, 10.0);
+
+    let fragOut: FragOut;
+    fragOut.color = vec4[f32](color.rgb * occlusion, 1.0);
+
+    return fragOut;
+}

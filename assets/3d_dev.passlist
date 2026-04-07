@@ -21,17 +21,42 @@ passlist "Forward Passlist"
         format "RGBA16F"
     }
 
+    attachment "NormalOutput"
+    {
+        format "RGBA16F"
+    }
+
     pass "ForwardPass"
     {
         impl "Forward"
-        output "Output" "ForwardOutput"
+        output "Output0" "ForwardOutput"
         {
             clearcolor "Viewer"
+        }
+
+        output "Output1" "NormalOutput"
+        {
+            clearcolor "0.0 0.0 0.0 0.0"
         }
 
         depthstencilinput "DepthBuffer"
         depthstenciloutput "DepthBuffer"
         flag "LightShadowing"
+    }
+
+    attachment "SSAOOutput"
+    {
+        format "RGBA16F"
+    }
+
+    pass "SSAO"
+    {
+        impl "TSOM_SSAO"
+
+        input "Color" "ForwardOutput"
+        input "Normal" "NormalOutput"
+        input "Depth" "DepthBuffer"
+        output "Output" "SSAOOutput"
     }
 
     attachment "AtmosphereOutput"
@@ -43,7 +68,7 @@ passlist "Forward Passlist"
     {
         impl "TSOM_AtmosphereScattering"
 
-        input "Color" "ForwardOutput"
+        input "Color" "SSAOOutput"
         input "Depth" "DepthBuffer"
         output "Output" "AtmosphereOutput"
     }
@@ -60,7 +85,7 @@ passlist "Forward Passlist"
             Shader "PostProcess.GammaCorrection"
         }
 
-        input "Input" "AtmosphereOutput"
+        input "Input0" "AtmosphereOutput"
         output "Output" "Gamma corrected"
     }
 
