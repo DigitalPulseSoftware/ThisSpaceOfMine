@@ -1,5 +1,5 @@
 [nzsl_version("1.1")]
-module SkyboxMaterial;
+module TSOM.SkyboxMaterial;
 
 import InstanceBuffer from Engine.InstanceData;
 

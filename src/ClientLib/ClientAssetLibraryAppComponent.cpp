@@ -9,11 +9,14 @@
 #include <CommonLib/Utils.hpp>
 #include <Nazara/Core/ApplicationBase.hpp>
 #include <Nazara/Core/FilesystemAppComponent.hpp>
+#include <Nazara/Core/Primitive.hpp>
 #include <Nazara/Graphics/Graphics.hpp>
 #include <Nazara/Graphics/Material.hpp>
 #include <Nazara/Graphics/MaterialSettings.hpp>
 #include <Nazara/Graphics/PredefinedMaterials.hpp>
+#include <Nazara/Graphics/TextureAsset.hpp>
 #include <Nazara/Graphics/PropertyHandler/TexturePropertyHandler.hpp>
+#include <Nazara/Graphics/PropertyHandler/UniformValuePropertyHandler.hpp>
 #include <Nazara/Platform/MessageBox.hpp>
 #include <spdlog/spdlog.h>
 
@@ -129,6 +132,8 @@ namespace tsom
 
 		RegisterLeafPBRMaterial();
 		RegisterPBRMaterial();
+		RegisterSkyboxMaterial();
+		RegisterSkyboxCube();
 		return true;
 	}
 
@@ -202,5 +207,56 @@ namespace tsom
 		settings.AddPass("ShadowPass", shadowPass);
 
 		RegisterMaterial("PBRMaterial", std::make_shared<Nz::Material>(std::move(settings), "TSOM.PhysicallyBasedMaterial"));
+	}
+
+	void ClientAssetLibraryAppComponent::RegisterSkyboxCube()
+	{
+		const std::shared_ptr<Nz::Material>& skyboxMaterial = GetMaterial("Skybox");
+		auto& filesystem = GetApp().GetComponent<Nz::FilesystemAppComponent>();
+
+		// Instantiate the material to use it, and configure it (texture + cull front faces as the render is from the inside)
+		std::shared_ptr<Nz::MaterialInstance> skyboxMat = skyboxMaterial->Instantiate();
+		skyboxMat->SetTextureProperty("BaseColorMap", filesystem.Open<Nz::TextureAsset>("CookedAssets/Textures/GameSkybox.dds", { .sRGB = true }));
+		skyboxMat->UpdatePassesStates([](Nz::RenderStates& states)
+		{
+			states.faceCulling = Nz::FaceCulling::Front;
+			return true;
+		});
+
+		// Create a cube mesh with only position
+		Nz::MeshParams meshPrimitiveParams;
+		meshPrimitiveParams.vertexDeclaration = Nz::VertexDeclaration::Get(Nz::VertexLayout::XYZ);
+
+		std::shared_ptr<Nz::GraphicalMesh> skyboxMeshGfx = Nz::GraphicalMesh::Build(Nz::Primitive::Box(Nz::Vector3f::Unit() * 10.f, Nz::Vector2ui(0u), Nz::Matrix4f::Identity(), Nz::Rectf(0.f, 0.f, 1.f, 1.f)), meshPrimitiveParams);
+
+		// Setup the model (mesh + material instance)
+		std::shared_ptr<Nz::Model> skyboxModel = std::make_shared<Nz::Model>(std::move(skyboxMeshGfx));
+		skyboxModel->SetMaterial(0, skyboxMat);
+
+		RegisterModel("SkyboxCube", std::move(skyboxModel));
+	}
+
+	void ClientAssetLibraryAppComponent::RegisterSkyboxMaterial()
+	{
+		auto& renderQueueRegistry = Nz::Graphics::Instance()->GetRenderQueueRegistry();
+		std::size_t forwardOpaqueQueue = renderQueueRegistry.GetIndex("ForwardOpaque");
+
+		// Create a new material (custom properties + shaders) for the skybox
+		Nz::MaterialSettings skyboxSettings;
+		skyboxSettings.AddValueProperty<Nz::Color>("BaseColor", Nz::Color::White());
+		skyboxSettings.AddTextureProperty("BaseColorMap", Nz::ImageType::Cubemap);
+		skyboxSettings.AddPropertyHandler(std::make_unique<Nz::TexturePropertyHandler>("BaseColorMap", "HasBaseColorTexture"));
+		skyboxSettings.AddPropertyHandler(std::make_unique<Nz::UniformValuePropertyHandler>("BaseColor"));
+
+		// Setup only a forward pass (using the SkyboxMaterial module)
+		Nz::MaterialPass forwardPass;
+		forwardPass.renderQueue = forwardOpaqueQueue;
+		forwardPass.states.depthBuffer = true;
+		forwardPass.states.depthCompare = Nz::RendererComparison::GreaterOrEqual;
+		forwardPass.shaders.push_back(std::make_shared<Nz::UberShader>(nzsl::ShaderStageType::Fragment | nzsl::ShaderStageType::Vertex, "TSOM.SkyboxMaterial"));
+		skyboxSettings.AddPass("ForwardPass", forwardPass);
+
+		// Finalize the material (using TSOM.SkyboxMaterial module as a reference for shader reflection)
+		RegisterMaterial("Skybox", std::make_shared<Nz::Material>(std::move(skyboxSettings), "TSOM.SkyboxMaterial"));
 	}
 }

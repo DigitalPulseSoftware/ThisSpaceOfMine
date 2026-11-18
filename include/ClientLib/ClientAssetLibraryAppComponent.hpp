@@ -56,6 +56,8 @@ namespace tsom
 		private:
 			void RegisterLeafPBRMaterial();
 			void RegisterPBRMaterial();
+			void RegisterSkyboxCube();
+			void RegisterSkyboxMaterial();
 
 			Nz::ObjectLibrary<Nz::Font> m_fontLibrary;
 			Nz::ObjectLibrary<Nz::Material> m_materialLibrary;

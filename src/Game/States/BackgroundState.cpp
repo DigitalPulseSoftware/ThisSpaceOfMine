@@ -63,11 +63,11 @@ namespace tsom
 			forwardPass.renderQueue = forwardOpaqueQueue;
 			forwardPass.states.depthBuffer = true;
 			forwardPass.states.depthCompare = Nz::RendererComparison::GreaterOrEqual;
-			forwardPass.shaders.push_back(std::make_shared<Nz::UberShader>(nzsl::ShaderStageType::Fragment | nzsl::ShaderStageType::Vertex, "SkyboxMaterial"));
+			forwardPass.shaders.push_back(std::make_shared<Nz::UberShader>(nzsl::ShaderStageType::Fragment | nzsl::ShaderStageType::Vertex, "TSOM.SkyboxMaterial"));
 			skyboxSettings.AddPass("ForwardPass", forwardPass);
 
 			// Finalize the material (using SkyboxMaterial module as a reference for shader reflection)
-			std::shared_ptr<Nz::Material> skyboxMaterial = std::make_shared<Nz::Material>(std::move(skyboxSettings), "SkyboxMaterial");
+			std::shared_ptr<Nz::Material> skyboxMaterial = std::make_shared<Nz::Material>(std::move(skyboxSettings), "TSOM.SkyboxMaterial");
 
 			// Load a random skybox
 			std::shared_ptr<Nz::TextureAsset> skyboxTexture;
