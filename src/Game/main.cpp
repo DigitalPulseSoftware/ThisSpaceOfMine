@@ -39,10 +39,10 @@ int GameMain(int argc, char* argv[])
 	app.AddComponent<Nz::WindowingAppComponent>();
 
 	// Game setup
-	app.AddComponent<tsom::GpuTransferAppComponent>(*Nz::Graphics::Instance()->GetGpuDevice());
-
 	auto& assets = app.AddComponent<tsom::ClientAssetLibraryAppComponent>();
 	auto& gameConfig = app.AddComponent<tsom::GameConfigAppComponent>();
+
+	app.AddComponent<tsom::GpuTransferAppComponent>(gameConfig.GetConfig(), *Nz::Graphics::Instance()->GetGpuDevice());
 
 	// Create GameAppComponent before WebService for destruction order
 	auto& game = app.AddComponent<tsom::GameAppComponent>();

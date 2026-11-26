@@ -4,10 +4,13 @@
 
 namespace tsom
 {
-	inline GpuTransferAppComponent::GpuTransferAppComponent(Nz::ApplicationBase& app, Nz::GpuDevice& gpuDevice) :
-	ApplicationComponent(app),
-	m_broadcastTimer(Nz::Time::Zero()),
-	m_gpuDevice(gpuDevice)
+	template<typename F>
+	void tsom::GpuTransferAppComponent::RecordAsyncCommands(F&& callback)
 	{
+		std::unique_lock lock(m_mutex);
+		if (m_isMultithreadingAllowed)
+			callback(GetThreadAsyncCommands());
+		else
+			m_sequentialTransfers.emplace_back(std::move(callback));
 	}
 }

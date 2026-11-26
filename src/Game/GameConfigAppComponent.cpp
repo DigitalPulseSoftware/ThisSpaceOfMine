@@ -47,6 +47,8 @@ namespace tsom
 		RegisterFloatOption(Config::Chunk_NormalSmoothAngle, 0.0, 180.0, 60.0);
 		RegisterIntegerOption(Config::Chunk_MinLevelOfDetail, 0, Nz::SafeCaster(Constants::MaxChunkLevelOfDetail), 0);
 
+		RegisterBoolOption(Config::Graphics_EnableMultithreadTransfers, true);
+
 		RegisterIntegerOption(Config::Graphics_SunShadowMapSize, 128, 4096, 1024, [](long long shadowMapSize) -> Nz::Result<long long, std::string>
 		{
 			if (!Nz::IsPow2(shadowMapSize))

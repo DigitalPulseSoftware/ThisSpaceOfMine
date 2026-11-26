@@ -12,6 +12,7 @@
 #include <Nazara/Core/ThreadLocalData.hpp>
 #include <NazaraUtils/FunctionRef.hpp>
 #include <mutex>
+#include <vector>
 
 namespace Nz
 {
@@ -21,20 +22,25 @@ namespace Nz
 
 namespace tsom
 {
+	class ConfigFile;
+
 	class TSOM_CLIENTLIB_API GpuTransferAppComponent : public Nz::ApplicationComponent
 	{
 		public:
-			inline GpuTransferAppComponent(Nz::ApplicationBase& app, Nz::GpuDevice& gpuDevice);
+			inline GpuTransferAppComponent(Nz::ApplicationBase& app, ConfigFile& configFile, Nz::GpuDevice& gpuDevice);
 
-			void RecordAsyncCommands(const Nz::FunctionRef<void(Nz::GpuAsyncCommands& asyncTransfer)>& callback);
+			template<typename F> void RecordAsyncCommands(F&& callback);
 
 		private:
+			Nz::GpuAsyncCommands& GetThreadAsyncCommands();
 			void Update(Nz::Time elapsedTime) override;
 
+			std::mutex m_mutex;
+			std::vector<std::function<void(Nz::GpuAsyncCommands& asyncTransfer)>> m_sequentialTransfers;
 			Nz::ThreadLocalData<std::unique_ptr<Nz::GpuAsyncCommands>> m_asyncCommands;
 			Nz::Time m_broadcastTimer;
 			Nz::GpuDevice& m_gpuDevice;
-			std::mutex m_mutex;
+			bool m_isMultithreadingAllowed;
 	};
 }
 
