@@ -529,7 +529,7 @@ namespace tsom
 					if (m_cameraMode != CameraMode::Firstperson)
 						cameraComponent.UpdateRenderMask(Constants::RenderMask3D);
 					else
-						cameraComponent.UpdateRenderMask(Constants::RenderMask3D & ~Constants::RenderMaskLocalPlayer);
+						cameraComponent.UpdateRenderMask(Constants::RenderMask3D & ~(Constants::RenderMaskLocalPlayer | Constants::RenderMaskLocalPlayerName));
 					break;
 				}
 
