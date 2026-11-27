@@ -263,8 +263,8 @@ fn ComputeLighting(input: PBRInput) -> vec3[f32]
 		let light = Scene.directionalLights.lights[lightIndex];
 		let result = PhysicallyBased.ComputeDirectionalLight(light, eyeVec, albedoFactor, F0, input.normal, input.metallic, input.roughness);
 
-		let ambient = 0.06 * clamp(0.6 + dot(normalize(input.worldPos), -light.direction), 0.0, 1.0);
-		ambient *= clamp(sdRoundBox(input.worldPos, (32.0).xxx, 16.0) / 64.0, 0.0, 1.0);
+		let ambient = 0.06 * clamp01(0.6 + dot(normalize(input.worldPos), -light.direction));
+		ambient *= clamp01(sdRoundBox(input.worldPos, (32.0).xxx, 16.0) / 64.0);
 
 		let shadowFactor = 1.0;
 		const if (EnableShadowMapping)

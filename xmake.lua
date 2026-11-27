@@ -33,6 +33,7 @@ add_requires(
 	"lz4",
 	"hopscotch-map",
 	"nazarautils",
+	"nzsl[shared]",
 	"nlohmann_json",
 	"ordered_map",
 	"perlinnoise",
@@ -58,7 +59,6 @@ if has_config("serveronly") then
 			plugin_imgui = false
 		}
 	})
-	add_requires("nzsl")
 end
 
 if is_plat("macosx") then
@@ -66,7 +66,7 @@ if is_plat("macosx") then
 end
 
 add_requireconfs("fmt", { debug = is_mode("debug") })
-add_requireconfs("nzsl", "**.nzsl", { version = "4593bf6ed676adbe581462cc204a4b6daecbf217", override = true })
+add_requireconfs("nzsl", "**.nzsl", { version = "2fb3fad03360c324e5c6a197ff840128068ee640", override = true })
 
 -- Don't link with system-installed libs on CI
 if os.getenv("CI") then
