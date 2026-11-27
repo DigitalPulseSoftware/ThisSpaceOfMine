@@ -1286,11 +1286,13 @@ namespace tsom
 			Nz::Vector3d cameraToSun = cameraAbsolutePosition - sunAbsolutePosition;
 			double mieScattering = 1.0 / std::sqrt(1.0 + (4.0 * sunRadius * sunRadius) / cameraToSun.GetSquaredLength());
 
+			double sunDistance;
 			auto& sunLightNode = m_sunLightEntity.get<Nz::NodeComponent>();
-			sunLightNode.SetRotation(Nz::Quaternionf::RotationBetween(Nz::Vector3f::Forward(), Nz::Vector3f(cameraToSun.GetNormal())));
+			sunLightNode.SetRotation(Nz::Quaternionf::RotationBetween(Nz::Vector3f::Forward(), Nz::Vector3f(cameraToSun.GetNormal(&sunDistance))));
 
 			auto& atmosphereScatteringCameraSettings = m_cameraEntity.get<AtmosphereScatteringCameraSettings>();
 			atmosphereScatteringCameraSettings.sunDir = m_sunLightEntity.get<Nz::NodeComponent>().GetBackward();
+			atmosphereScatteringCameraSettings.sunDistance = float(sunDistance);
 			atmosphereScatteringCameraSettings.mieScattering = static_cast<float>(mieScattering);
 		}
 
