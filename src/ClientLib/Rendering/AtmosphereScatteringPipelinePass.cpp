@@ -105,7 +105,7 @@ namespace tsom
 	m_passName(std::move(passName)),
 	m_registry(registry),
 	m_viewer(passData.viewer),
-	m_shader(nzsl::ShaderStageType::Fragment | nzsl::ShaderStageType::Vertex, "TSOM.PlanetAtmosphere")
+	m_shader(nzsl::ShaderStageType::Fragment | nzsl::ShaderStageType::Vertex, "TSOM.PostProcess.PlanetAtmosphere")
 	{
 		std::shared_ptr<Nz::GpuDevice> gpuDevice = Nz::Graphics::Instance()->GetGpuDevice();
 

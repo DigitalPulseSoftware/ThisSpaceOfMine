@@ -1,9 +1,10 @@
 [nzsl("1.2")]
-module TSOM.Atmosphere.RoundBox;
+module TSOM.Atmosphere.Torus;
 
 import AtmosphereScatteringData from TSOM.Atmosphere.Data;
 import ComputeLuminance from TSOM.Color;
 import RaySphere from TSOM.Raycast;
+import TSOM.SignedDistance;
 
 // Based on https://www.youtube.com/watch?v=DxfEbulyFcY and https://www.shadertoy.com/view/wlBXWK
 [export]
@@ -50,7 +51,10 @@ fn ComputeScattering(
 		scatteredLight += localDensity * transmittance * atmosphere.scatteringCoefficients * stepSize;
 		scatterPoint += viewerDir * stepSize;
 	}
-	totalMie = atmosphereTotalMie;
+
+	let atmosphereFactor = 1.0 - clamp01(SignedDistance.Torus(viewerPos - atmosphere.planetPosition, vec2(torus.x * 0.5, torus.y)) * 2.0 / atmosphere.atmosphereMaxHeight);
+
+	totalMie = lerp(totalMie, atmosphereTotalMie, atmosphereFactor.xxx);
 
 	scatteredLight *= clamp01(maxDist / (atmosphere.atmosphereMaxHeight * 2.0));
 
@@ -62,11 +66,9 @@ fn ComputeScattering(
 	return originalColorTransmittance * sceneColor + skyColor * sceneColorLuminance;
 }
 
-import TSOM.SignedDistance;
-
 fn DensityEvaluator(planetCenter: vec3[f32], torus: vec2[f32], atmosphereMaxHeight: f32, densityFallOff: f32, samplePoint: vec3[f32]) -> f32
 {
-	let heightAboveSurface = SignedDistance.Torus(samplePoint - planetCenter, vec2[f32](torus.x * 0.5, 0.0));
+	let heightAboveSurface = SignedDistance.Torus(samplePoint - planetCenter, vec2(torus.x * 0.5, 0.0));
 	let clampedHeight = max(0.0, heightAboveSurface);
 	let height01 = clampedHeight / (atmosphereMaxHeight); //< FIXME
 

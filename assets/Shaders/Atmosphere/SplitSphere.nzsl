@@ -1,9 +1,10 @@
 [nzsl("1.2")]
-module TSOM.Atmosphere.RoundBox;
+module TSOM.Atmosphere.SplitSphere;
 
 import AtmosphereScatteringData from TSOM.Atmosphere.Data;
 import ComputeLuminance from TSOM.Color;
 import RaySphere from TSOM.Raycast;
+import TSOM.SignedDistance;
 
 // Based on https://www.youtube.com/watch?v=DxfEbulyFcY and https://www.shadertoy.com/view/wlBXWK
 [export]
@@ -53,7 +54,10 @@ fn ComputeScattering(
 		scatteredLight += localDensity * transmittance * scatteringCofficients * stepSize;
 		scatterPoint += viewerDir * stepSize;
 	}
-	totalMie = atmosphereTotalMie;
+
+	let atmosphereFactor = 1.0 - clamp01(SignedDistance.Sphere(viewerPos - atmosphere.planetPosition, atmosphereRadius) / atmosphereRadius);
+	
+	totalMie = lerp(totalMie, atmosphereTotalMie, atmosphereFactor.xxx);
 
 	//scatteredLight *= clamp01(maxDist / (atmosphere.atmosphereMaxHeight * 2.0));
 
@@ -64,8 +68,6 @@ fn ComputeScattering(
 	let originalColorTransmittance = clamp01(exp(-viewRayOpticalDepth) + (1.0 - skyLuminance));
 	return originalColorTransmittance * sceneColor + skyColor * sceneColorLuminance;
 }
-
-import TSOM.SignedDistance;
 
 fn DensityEvaluator(planetCenter: vec3[f32], atmosphereRadius: f32, atmosphereMaxHeight: f32, densityFallOff: f32, samplePoint: vec3[f32]) -> f32
 {

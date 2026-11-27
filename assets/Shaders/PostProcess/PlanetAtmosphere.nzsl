@@ -1,4 +1,4 @@
-[nzsl_version("1.1")]
+[nzsl("1.2")]
 module TSOM.PostProcess.PlanetAtmosphere;
 
 import AtmosphereScatteringData from TSOM.Atmosphere.Data;
@@ -6,6 +6,7 @@ import TSOM.Atmosphere.Shape as AtmosphereShape;
 import TSOM.Atmosphere.RoundCube as RoundCubeAtmosphere;
 import TSOM.Atmosphere.SplitSphere as SplitSphereAtmosphere;
 import TSOM.Atmosphere.Torus as TorusAtmosphere;
+import TSOM.Raycast;
 import VertexShader from Engine.FullscreenVertex;
 
 option MaxAtmosphereCount: u32;
@@ -67,7 +68,6 @@ fn main(input: VertOut) -> FragOut
 	{
 		let atmosphere = passData.atmospheres[atmosphereIndex];
 
-		let atmosphereMie = (0.0).xxx;
 		if (atmosphere.shape == AtmosphereShape.RoundCube)
 		{
 			color = RoundCubeAtmosphere.ComputeScattering(
@@ -76,7 +76,7 @@ fn main(input: VertOut) -> FragOut
 				viewVector,                     // the camera vector (ray direction of this pixel)
 				linearDepth,                    // max dist, essentially the scene depth
 				atmosphere,
-				inout atmosphereMie
+				inout totalMie
 			);
 		}
 		else if (atmosphere.shape == AtmosphereShape.Torus)
@@ -87,7 +87,7 @@ fn main(input: VertOut) -> FragOut
 				viewVector,                     // the camera vector (ray direction of this pixel)
 				linearDepth,                    // max dist, essentially the scene depth
 				atmosphere,
-				inout atmosphereMie
+				inout totalMie
 			);
 		}
 		else if (atmosphere.shape == AtmosphereShape.SplitSphere)
@@ -98,14 +98,9 @@ fn main(input: VertOut) -> FragOut
 				viewVector,                     // the camera vector (ray direction of this pixel)
 				linearDepth,                    // max dist, essentially the scene depth
 				atmosphere,
-				inout atmosphereMie
+				inout totalMie
 			);
 		}
-
-		//let dist = distRayPoint(cameraPos, atmosphere.sunDir, atmosphere.planetPosition) - atmosphere.atmosphereMaxHeight * 0.6;
-		//let factor = clamp01(dist / atmosphere.atmosphereMaxHeight).xxx;
-
-		//totalMie = lerp(atmosphereMie, totalMie, factor);
 	}
 
     let allowMie = linearDepth > passData.sunDistance;

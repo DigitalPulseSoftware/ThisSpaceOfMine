@@ -50,7 +50,10 @@ fn ComputeScattering(
 		scatteredLight += localDensity * transmittance * atmosphere.scatteringCoefficients * stepSize;
 		scatterPoint += viewerDir * stepSize;
 	}
-	totalMie = atmosphereTotalMie;
+
+	let atmosphereFactor = 1.0 - clamp01(SignedDistance.RoundBox(viewerPos - atmosphere.planetPosition, planetDims, planetCornerRadius) * 2.0 / atmosphere.atmosphereMaxHeight);
+
+	totalMie = lerp(totalMie, atmosphereTotalMie, atmosphereFactor.xxx);
 
 	scatteredLight *= clamp01(maxDist / (atmosphere.atmosphereMaxHeight * 2.0));
 
