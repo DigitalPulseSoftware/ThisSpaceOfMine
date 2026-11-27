@@ -104,6 +104,14 @@ namespace tsom
 				atmosphereScattering.shape = AtmosphereScatteringShape::RoundCube;
 			else if (atmosphereShape == "Torus")
 				atmosphereScattering.shape = AtmosphereScatteringShape::Torus;
+			else if (atmosphereShape == "SplitSphere")
+			{
+				atmosphereScattering.shape = AtmosphereScatteringShape::SplitSphere;
+
+				// Precompute coefficients
+				Nz::Vector3f scatteringCoefficients = 400.0f / Nz::Vector3f(atmosphereScattering.shapeSettings.x, atmosphereScattering.shapeSettings.y, atmosphereScattering.shapeSettings.z);
+				atmosphereScattering.shapeSettings = Nz::Vector4f(atmosphereScattering.scatteringStrength * scatteringCoefficients * scatteringCoefficients * scatteringCoefficients * scatteringCoefficients, atmosphereScattering.shapeSettings.w);
+			}
 			else
 			{
 				spdlog::error("invalid atmosphere shape {}", atmosphereShape);

@@ -5,3 +5,4 @@ module TSOM.Atmosphere.Shape;
 
 [export] const RoundCube: u32 = 0;
 [export] const Torus: u32 = 1;
+[export] const SplitSphere: u32 = 2;

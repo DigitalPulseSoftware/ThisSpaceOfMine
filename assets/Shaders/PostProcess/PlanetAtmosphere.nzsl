@@ -4,6 +4,7 @@ module TSOM.PostProcess.PlanetAtmosphere;
 import AtmosphereScatteringData from TSOM.Atmosphere.Data;
 import TSOM.Atmosphere.Shape as AtmosphereShape;
 import TSOM.Atmosphere.RoundCube as RoundCubeAtmosphere;
+import TSOM.Atmosphere.SplitSphere as SplitSphereAtmosphere;
 import TSOM.Atmosphere.Torus as TorusAtmosphere;
 import VertexShader from Engine.FullscreenVertex;
 
@@ -89,6 +90,16 @@ fn main(input: VertOut) -> FragOut
 				inout atmosphereMie
 			);
 		}
+		else if (atmosphere.shape == AtmosphereShape.SplitSphere)
+		{
+			color = SplitSphereAtmosphere.ComputeScattering(
+				color,                          // scene color, the color of the current pixel being rendered
+				cameraPos,                      // the position of the camera
+				viewVector,                     // the camera vector (ray direction of this pixel)
+				linearDepth,                    // max dist, essentially the scene depth
+				atmosphere,
+				inout atmosphereMie
+			);
 		}
 
 		//let dist = distRayPoint(cameraPos, atmosphere.sunDir, atmosphere.planetPosition) - atmosphere.atmosphereMaxHeight * 0.6;

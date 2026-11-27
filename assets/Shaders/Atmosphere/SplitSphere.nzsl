@@ -1,0 +1,99 @@
+[nzsl("1.2")]
+module TSOM.Atmosphere.RoundBox;
+
+import AtmosphereScatteringData from TSOM.Atmosphere.Data;
+import ComputeLuminance from TSOM.Color;
+import RaySphere from TSOM.Raycast;
+
+// Based on https://www.youtube.com/watch?v=DxfEbulyFcY and https://www.shadertoy.com/view/wlBXWK
+[export]
+fn ComputeScattering(
+	sceneColor: vec3[f32],		// the color of the scene
+	viewerPos: vec3[f32], 			// the start of the ray (the camera position)
+	viewerDir: vec3[f32], 			// the direction of the ray (the camera vector)
+	maxDist: f32, 			    // the maximum distance the ray can travel (because something is in the way, like an object)
+	atmosphere: AtmosphereScatteringData,
+	inout totalMie: vec3[f32]
+) -> vec3[f32]
+{
+	let planetHalfScatteringCoefficients = atmosphere.shapeSettings.xyz;
+	let atmosphereRadius = atmosphere.shapeSettings.w;
+
+	let hitInfo = RaySphere(viewerPos, viewerDir, atmosphere.planetPosition, atmosphere.atmosphereMaxHeight);
+	if (hitInfo.x < 0.0)
+		return sceneColor;
+
+	let distanceToAtmosphere = hitInfo.x;
+	let distanceThroughAtmosphere = min(hitInfo.y, maxDist - distanceToAtmosphere);
+
+	if (distanceThroughAtmosphere <= 0.0)
+		return sceneColor;
+
+	let scatterPoint = viewerPos + viewerDir * distanceToAtmosphere;
+
+	let stepSize = distanceThroughAtmosphere / f32(atmosphere.primarySteps - 1);
+
+	let scatteredLight = (0.0).xxx;
+	let viewRayOpticalDepth = 0.0;
+
+	let atmosphereTotalMie = (0.0).xxx;
+	for i in 0 -> atmosphere.primarySteps
+	{
+		let localPos = scatterPoint - atmosphere.planetPosition;
+		let scatteringCofficients = lerp(atmosphere.scatteringCoefficients, planetHalfScatteringCoefficients, (clamp(-localPos.x / 20.0, -0.5, 0.5) + 0.5).xxx);
+
+		let sunRayLength = RaySphere(scatterPoint, atmosphere.sunDir, atmosphere.planetPosition, atmosphere.atmosphereMaxHeight).y;
+		let sunRayOpticalDepth = OpticalDepth(atmosphere.planetPosition, atmosphereRadius, atmosphere.atmosphereMaxHeight, atmosphere.absorptionFalloff, scatterPoint, atmosphere.sunDir, sunRayLength, atmosphere.lightSteps);
+		viewRayOpticalDepth = OpticalDepth(atmosphere.planetPosition, atmosphereRadius, atmosphere.atmosphereMaxHeight, atmosphere.absorptionFalloff, scatterPoint, -viewerDir, stepSize * f32(i), atmosphere.lightSteps);
+		let transmittance = exp(-(sunRayOpticalDepth + viewRayOpticalDepth) * scatteringCofficients);
+		let localDensity = DensityEvaluator(atmosphere.planetPosition, atmosphereRadius, atmosphere.atmosphereMaxHeight, atmosphere.absorptionFalloff, scatterPoint);
+
+	    atmosphereTotalMie += localDensity * transmittance * stepSize / atmosphere.mieHeight;
+
+		scatteredLight += localDensity * transmittance * scatteringCofficients * stepSize;
+		scatterPoint += viewerDir * stepSize;
+	}
+	totalMie = atmosphereTotalMie;
+
+	//scatteredLight *= clamp01(maxDist / (atmosphere.atmosphereMaxHeight * 2.0));
+
+	let skyColor = scatteredLight;
+	let skyLuminance = ComputeLuminance(skyColor);
+	let sceneColorLuminance = ComputeLuminance(sceneColor) + clamp01(maxDist / atmosphere.atmosphereMaxHeight);
+
+	let originalColorTransmittance = clamp01(exp(-viewRayOpticalDepth) + (1.0 - skyLuminance));
+	return originalColorTransmittance * sceneColor + skyColor * sceneColorLuminance;
+}
+
+import TSOM.SignedDistance;
+
+fn DensityEvaluator(planetCenter: vec3[f32], atmosphereRadius: f32, atmosphereMaxHeight: f32, densityFallOff: f32, samplePoint: vec3[f32]) -> f32
+{
+	let heightAboveSurface = SignedDistance.Sphere(samplePoint - planetCenter, atmosphereRadius);
+	let clampedHeight = max(0.0, heightAboveSurface);
+	let height01 = clampedHeight / (atmosphereMaxHeight); //< FIXME
+
+	let localPos = samplePoint - planetCenter;
+	let voidSize = 10.0;
+	let voidFactor = clamp(abs(localPos.x) / voidSize, 0.6, 1.0);
+
+	return exp(-height01 * densityFallOff) * (1.0 - height01) * voidFactor;
+}
+
+fn OpticalDepth(planetCenter: vec3[f32], atmosphereRadius: f32, atmosphereMaxHeight: f32, densityFallOff: f32, rayOrigin: vec3[f32], rayDirection: vec3[f32], rayLength: f32, secondaryStepCount: i32) -> f32
+{
+	let densitySamplePoint = rayOrigin;
+	let stepSize = rayLength / f32(secondaryStepCount - 1);
+
+	let opticalDepth = 0.0;
+
+	for i in 0 -> secondaryStepCount
+	{
+		let localDensity = DensityEvaluator(planetCenter, atmosphereRadius, atmosphereMaxHeight, densityFallOff, densitySamplePoint);
+
+		opticalDepth += localDensity * stepSize;
+		densitySamplePoint += rayDirection * stepSize;
+	}
+
+	return opticalDepth;
+}
