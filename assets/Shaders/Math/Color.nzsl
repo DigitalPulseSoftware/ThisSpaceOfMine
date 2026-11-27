@@ -1,0 +1,10 @@
+[nzsl("1.2")]
+module TSOM.Color;
+
+[export]
+fn ComputeLuminance(color: vec3[f32]) -> f32
+{
+	// https://stackoverflow.com/questions/596216/formula-to-determine-perceived-brightness-of-rgb-color
+	const LuminanceFactors = vec3[f32](0.2125, 0.7154, 0.0721);
+	return dot(color, LuminanceFactors);
+}

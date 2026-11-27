@@ -1,0 +1,7 @@
+[nzsl("1.2")]
+module TSOM.Atmosphere.Shape;
+
+// TODO: Turn into an enum
+
+[export] const RoundCube: u32 = 0;
+[export] const Torus: u32 = 1;

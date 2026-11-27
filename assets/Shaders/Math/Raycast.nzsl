@@ -1,0 +1,318 @@
+[nzsl("1.2")]
+module TSOM.Raycast;
+
+// https://iquilezles.org/articles/intersectors/
+[export]
+fn AabbIntersect(rayOrigin: vec3[f32], rayDirection: vec3[f32], boxSize: vec3[f32]) -> vec2[f32]
+{
+    let m = 1.0 / rayDirection; // can precompute if traversing a set of aligned boxes
+    let n = m * rayOrigin;   // can precompute if traversing a set of aligned boxes
+    let k = abs(m) * boxSize;
+    let t1 = -n - k;
+    let t2 = -n + k;
+    let tN = max( max( t1.x, t1.y ), t1.z );
+    let tF = min( min( t2.x, t2.y ), t2.z );
+
+    return vec2[f32](tN, tF);
+}
+
+[export]
+fn DistRayPoint(origin: vec3[f32], dir: vec3[f32], point: vec3[f32]) -> f32
+{
+	let t = max(dot(point - origin, dir), 0.0);
+	let closest = origin + dir * t;
+	return distance(point, closest);
+}
+
+[export]
+fn RaySphere(rayOrigin: vec3[f32], rayDirection: vec3[f32], spherePos: vec3[f32], sphereRadius: f32) -> vec2[f32]
+{
+	let offset = rayOrigin - spherePos;
+	let a = 1.0; // Set to dot(rayDirection, rayDirection) if rayDirection might not be normalized
+	let b = 2.0 * dot(offset, rayDirection);
+	let c = dot(offset, offset) - sphereRadius * sphereRadius;
+	let d = b * b - 4.0 * a * c; // Discriminant from quadratic formula
+
+	// Number of intersections: 0 when d < 0; 1 when d = 0; 2 when d > 0
+	if (d > 0.0)
+	{
+		let s = sqrt(d);
+		let dstToSphereNear = max(0.0, (-b - s) / (2.0 * a));
+		let dstToSphereFar = (-b + s) / (2.0 * a);
+
+		// Ignore intersections that occur behind the ray
+		if (dstToSphereFar >= 0.0) {
+			return vec2(dstToSphereNear, dstToSphereFar - dstToSphereNear);
+		}
+	}
+
+	// Ray did not intersect sphere
+	return vec2(-1.0, -1.0);
+}
+
+// https://www.shadertoy.com/view/3XdyRj
+fn solve_cubic(a1: f32, a2: f32, a3: f32) -> f32
+{
+	let A2 = a1 * a1;
+
+	let Q = (A2 - 3.0 * a2) * (1.0/ 9.0);
+	let RR = (a1 * (A2 - 4.5 * a2) + 13.5 * a3) * (1.0/ 27.0);
+	let Q3 = Q * Q * Q;
+	let R2 = RR * RR;
+	let d = Q3 - R2;
+	let an = a1 * (1.0/3.0);
+	if (d >= 0.0)
+	{
+		// 3 real roots, but only use the largest one!
+		d = RR * rsqrt(Q3);
+		let theta = acos(d) * (1. / 3.);
+		let sQ = -2. * sqrt(Q);
+        let s = 2.09439510239320;
+        let sol = sQ * cos(theta.xxx + vec3(0.0, s, -s)) - an.xxx;
+        return max(sol.x, max(sol.y, sol.z));
+	}
+    let S = sqrt(-d) + abs(RR);
+	let sQ = pow(S, 1./3.);
+	let t = (sQ + Q / sQ) * sign(-RR);
+	let res = t - an;
+    return res;
+}
+
+import Sort2, Sort4 from TSOM.SortingNetwork;
+
+[export]
+fn RayTorus(rayOrigin: vec3[f32], rayDirection: vec3[f32], torus: vec2[f32]) -> vec2[f32]
+{
+    let Ra2 = torus.x*torus.x;
+    let ra2 = torus.y*torus.y;
+	
+    let x = dot(rayOrigin,rayOrigin);
+    let d = dot(rayOrigin,rayDirection);
+
+    // bounding sphere
+    {
+        let r = torus.x + torus.y;
+        let h = d*d - x + r*r;
+        if (h < 0.0)
+			return (-1.0).xx;
+        if (d > 0.0 && r*r < x)
+			return (-1.0).xx;
+    }
+    
+	// find quartic equation in the form (t² + 2pt + q)² = 4(at² + 2bt + c)
+    let p = d;
+    let q = x + Ra2 - ra2; // >= Ra2 - ra2 >= 0
+    // these forms, which look like cancelation is happening are somehow better.
+    let a = Ra2 * (1.0 - rayDirection.z*rayDirection.z); // >= 0
+    let b = Ra2 * (d - rayDirection.z*rayOrigin.z); // >= 0
+    let c = Ra2 * (x - rayOrigin.z*rayOrigin.z); // >= 0
+    // now get the resolvent cubic using (t² + 2pt + q + 2m)² = 4(at² + 2bt + c + m² + m(t² + 2pt + q))
+    // = 4((a+m)t² + 2(b+mp)t + c + m² + mq) the resolvent cubic is the discriminant of this
+    // -> 0 = (b+mp)² - (a + m)(c + m² + mq)
+    // -> 0 = ac - b² + (aq + c - 2bp)m + (a + q - p²)m² + m³  (normalized cubic)
+    // since in the next step, a+m is needed, transform the cubic using m = n-a
+    // -> 0 = ac - b² + (aq + c - 2bp)(n - a) + (a + q - p²)(n² - 2na + a²) + n³ - 3n²a + 3na² - a³  (normalized cubic)
+    // -> 0 = -(ap - b)² + (c + a² + 2p(ap - b) - aq) n + (q - 2a - p²) n² + n³
+	// now the equation is Q := sqrt(a+m) = sqrt(n)
+    // (t² + 2pt + q + 2m)² = (2*Q*t + 2*(b+mp)/Q)²
+    // redefine a and b for the right side to be = (2at+b)² and don't forget the +2m on the left side.
+    let k = a*p - b;
+	let c0 = -k * k;
+    let c1 = c + a*(a - q) + 2.*p*k;
+    let c2 = q - 2.*a - p*p;
+    if (abs(c0 / c1) > 0.0000001)
+	{ // on the CPU this can be implemented as c0 + c1 != c1, but the GPU compiler apparently optimizes it away :(
+        // the flipping of the problem isn't needed in the cubic solver here!
+        let n = solve_cubic(c2, c1, c0);
+        // do one Newton iteration to improve the precision (this solves all precision issues)
+        n -= (c0 + n*(c1 + n*(c2 + n)))/(c1 + n*(c2*2. + n*3.));
+        if (n < 0.)
+			return (-1.0).xx;
+        let Q = sqrt(n);
+        b = 2. * (Q * p - k / Q);
+        q += 2.*(n - a);
+        a = Q;
+    }
+    else
+	{
+        //test_param = 0.0;
+        // for k = 0, the solution is n = 0. It is unstable around k = 0.
+        // remember c0 = -k*k
+        let n = -c0 / c1;
+        if (n < 0.)
+			return (-1.0).xx;
+
+        let C = sqrt(c1);
+        let Q = k / C; // cancel the sqrt
+        b = 2.*(Q * p - C);
+        q += 2.*(n - a);
+        a = Q;
+    }
+
+    // now take the sqrt on both sides (introducing a sign)
+    // and solve the resulting normalized quadratic for both signs.
+    // t² + 2(p-s*a)t + q - s*b = 0
+	let dist = vec4(-1.0, -1.0, -1.0, -1.0);
+
+	let distIdx = 0;
+
+	for i in 0 -> 2
+	{
+        let p2 = p - a;
+        let pp = p2 * p2;
+        let q2 = q - b;
+        let h = pp - q2;
+        a = -a;
+        b = -b;
+        if (h < 0.0)
+			continue;
+
+        h = sqrt(h);
+		for j in 0 -> 2
+		{
+            let t1 = -p2 + h;
+			if (t1 >= 0.0)
+			{
+				dist[distIdx] = t1;
+				distIdx += 1;
+			}
+
+            h = -h;
+        }
+    }
+
+	if (distIdx >= 4)
+		// Outside the torus, two enter points and two exit points
+		return Sort4(dist).xw;
+	else if (distIdx == 3)
+		// Inside the torus, one exit point and one enter/exit point
+		return vec2[f32](0.0, max(dist.x, max(dist.y, dist.z)));
+	else if (distIdx == 2)
+		// Outside the torus, one enter point and one exit point
+		return Sort2(dist.xy);
+	else if (distIdx == 1)
+		// Inside the torus, one exit point
+		return vec2[f32](0.0, dist.x);
+	else
+		return vec2[f32](-1.0, -1.0);
+}
+
+
+/*fn rayTorus(rayOrigin: vec3[f32], rayDirection: vec3[f32], torus: vec2[f32]) -> f32
+{
+    let po = 1.0;
+    let tx = 0.0;
+    let Ra2 = torus.x * torus.x;
+    let ra2 = torus.y * torus.y;
+    let tra = torus.x + torus.y;
+
+    let m = dot(rayOrigin, rayOrigin);
+    let n = dot(rayOrigin, rayDirection);
+
+    // bounding sphere
+	let h = n*n - m + tra*tra;
+	if (h < 0.0)
+		return -1.0;
+
+	tx = -n - sqrt(h); // start ray from bounding sphere surface 
+    if(tx > 0.0)     // if outside of sphere
+    {
+		tx -= tra*0.01; // backtrack 1%
+		m  += tx*(2.0*n + tx);
+		n  += tx;
+		rayOrigin += tx * rayDirection;
+    }
+    else
+ 		tx = 0.0;
+    
+	// find quartic equation
+    let k = (m - ra2 - Ra2)/2.0;
+    let k3 = n;
+    let k2 = n*n + Ra2*rayDirection.z*rayDirection.z + k;
+    let k1 = k*n + Ra2*rayOrigin.z*rayDirection.z;
+    let k0 = k*k + Ra2*rayOrigin.z*rayOrigin.z - Ra2*ra2;
+	
+    // prevent |c1| from being too close to zero
+    if( abs(k3*(k3*k3 - k2) + k1) < 0.01 )
+    {
+        po = -1.0;
+        let tmp=k1; k1=k3; k3=tmp;
+        k0 = 1.0/k0;
+        k1 = k1*k0;
+        k2 = k2*k0;
+        k3 = k3*k0;
+    }
+
+    let c2 = 2.0*k2 - 3.0*k3*k3;
+    let c1 = k3*(k3*k3 - k2) + k1;
+    let c0 = k3*(k3*(-3.0*k3*k3 + 4.0*k2) - 8.0*k1) + 4.0*k0;
+
+    
+    c2 /= 3.0;
+    c1 *= 2.0;
+    c0 /= 3.0;
+    
+    let Q = c2*c2 + c0;
+    let R = 3.0*c0*c2 - c2*c2*c2 - c1*c1;
+    
+	
+    let h = R*R - Q*Q*Q;
+    let z = 0.0;
+    if( h < 0.0 )
+    {
+    	// 4 intersections
+        let sQ = sqrt(Q);
+        z = 2.0*sQ*cos( acos(R/(sQ*Q)) / 3.0 );
+    }
+    else
+    {
+        // 2 intersections
+        let sQ = pow( sqrt(h) + abs(R), 1.0/3.0 );
+        z = sign(R)*abs( sQ + Q/sQ );
+    }		
+    z = c2 - z;
+	
+    let d1 = z   - 3.0*c2;
+    let d2 = z*z - 3.0*c0;
+    if( abs(d1) < 0.0001 )
+    {
+        if( d2 < 0.0 )
+			return -1.0;
+
+        d2 = sqrt(d2);
+    }
+    else
+    {
+        if( d1 < 0.0 )
+			return -1.0;
+
+        d1 = sqrt( d1/2.0 );
+        d2 = c1/d1;
+    }
+
+    //----------------------------------
+	
+    let result = -1.0;
+
+    h = d1*d1 - z + d2;
+    if( h > 0.0 )
+    {
+        h = sqrt(h);
+        let t1 = -d1 - h - k3; t1 = select(po<0.0, 2.0/t1, t1);
+        let t2 = -d1 + h - k3; t2 = select(po<0.0, 2.0/t2, t2);
+        if( t1 > 0.0 ) result=t1; 
+        if( t2 > 0.0 ) result = select(result < 0.0, t2, min(result,t2));
+    }
+
+    h = d1*d1 - z - d2;
+    if( h > 0.0 )
+    {
+        h = sqrt(h);
+        let t1 = -d1 - h - k3; t1 = select(po<0.0, 2.0/t1, t1);
+        let t2 = -d1 + h - k3; t2 = select(po<0.0, 2.0/t2, t2);
+        if( t1 > 0.0 ) result = select(result < 0.0, t1, min(result, t1));
+        if( t2 > 0.0 ) result = select(result < 0.0, t2, min(result,t2));
+    }
+
+    return result + tx;
+}*/

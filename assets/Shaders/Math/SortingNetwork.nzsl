@@ -1,0 +1,33 @@
+[nzsl("1.2")]
+module TSOM.SortingNetwork;
+
+// https://en.wikipedia.org/wiki/Sorting_network
+
+[export]
+fn Sort2(val: vec2[f32]) -> vec2[f32]
+{
+	return vec2(min(val.x, val.y), max(val.x, val.y));
+}
+
+[export]
+fn Sort3(val: vec3[f32]) -> vec3[f32]
+{
+	val.xy = Sort2(val.xy);
+	val.yz = Sort2(val.yz);
+	val.xy = Sort2(val.xy);
+	return val;
+}
+
+[export]
+fn Sort4(val: vec4[f32]) -> vec4[f32]
+{
+	val.xz = Sort2(val.xz);
+	val.yw = Sort2(val.yw);
+
+	val.xy = Sort2(val.xy);
+	val.zw = Sort2(val.zw);
+
+	val.yz = Sort2(val.yz);
+
+	return val;
+}

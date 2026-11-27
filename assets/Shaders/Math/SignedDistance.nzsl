@@ -1,0 +1,22 @@
+[nzsl("1.2")]
+module TSOM.SignedDistance;
+
+[export]
+fn RoundBox(pos: vec3[f32], dims: vec3[f32], cornerRadius: f32) -> f32
+{
+	let q = abs(pos) - dims + cornerRadius.xxx;
+	return length(max(q, (0.0).xxx)) + min(max(q.x, max(q.y, q.z)), 0.0) - cornerRadius;
+}
+
+[export]
+fn Sphere(pos: vec3[f32], radius: f32) -> f32
+{
+  return length(pos) - radius;
+}
+
+[export]
+fn Torus(pos: vec3[f32], torus: vec2[f32]) -> f32
+{
+	let q = vec2(length(pos.xz) - torus.x, pos.y);
+	return length(q) - torus.y;
+}

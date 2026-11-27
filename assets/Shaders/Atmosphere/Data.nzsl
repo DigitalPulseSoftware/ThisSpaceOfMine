@@ -1,0 +1,29 @@
+[nzsl("1.2")]
+module TSOM.Atmosphere.Data;
+
+[export]
+[layout(std140)]
+struct AtmosphereScatteringData
+{
+	sunDir: vec3[f32],
+
+	planetPosition: vec3[f32],
+
+	shapeSettings: vec4[f32],
+	shape: u32,
+
+	atmosphereMaxHeight: f32,
+
+	// scattering coeffs
+	scatteringCoefficients: vec3[f32], //< = scatteringCofficients * wavelength^4
+	mieScattering: f32,        // mie scattering direction, or how big the blob around the sun is
+
+	// and the heights (how far to go up before the scattering has no effect)
+	mieHeight: f32,         // and mie
+	absorptionFalloff: f32, // how much the absorption decreases the further away it gets from the maximum height
+
+	// and the steps (more looks better, but is slower)
+	// the primary step has the most effect on looks
+	primarySteps: i32,
+	lightSteps: i32,
+}

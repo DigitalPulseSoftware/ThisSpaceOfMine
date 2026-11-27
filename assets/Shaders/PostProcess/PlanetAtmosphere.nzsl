@@ -1,0 +1,114 @@
+[nzsl_version("1.1")]
+module TSOM.PostProcess.PlanetAtmosphere;
+
+import AtmosphereScatteringData from TSOM.Atmosphere.Data;
+import TSOM.Atmosphere.Shape as AtmosphereShape;
+import TSOM.Atmosphere.RoundCube as RoundCubeAtmosphere;
+import TSOM.Atmosphere.Torus as TorusAtmosphere;
+import VertexShader from Engine.FullscreenVertex;
+
+option MaxAtmosphereCount: u32;
+
+[layout(std140)]
+struct PassData
+{
+	invProjectionMatrix: mat4[f32],
+	invViewMatrix: mat4[f32],
+	viewerPosition: vec3[f32],
+	zNear: f32,
+	sunDir: vec3[f32],
+	mieScattering: f32,
+	sunDistance: f32,
+
+	atmosphereCount: u32,
+	atmospheres: array[AtmosphereScatteringData, MaxAtmosphereCount]
+}
+
+external
+{
+	[binding(0)] passData: uniform[PassData],
+	[binding(1)] colorTexture: sampler2D[f32],
+	[binding(2)] depthTexture: sampler2D[f32],
+}
+
+// Fragment stage
+struct VertOut
+{
+    [builtin(position)] position: vec4[f32],
+	[builtin(frag_coord)] frag_coord: vec4[f32],
+	[location(0)] uv: vec2[f32]
+}
+
+struct FragOut
+{
+	[location(0)] color: vec4[f32]
+}
+
+[entry(frag), depth_write(less)]
+fn main(input: VertOut) -> FragOut
+{
+	let viewVector = passData.invProjectionMatrix * vec4[f32](input.uv * 2.0 - (1.0).xx, 0.0, 1.0);
+	viewVector = passData.invViewMatrix * vec4[f32](viewVector.xyz, 0.0);
+
+	let viewVector = normalize(viewVector.xyz);
+
+	let cameraPos = passData.viewerPosition;
+
+	let color = colorTexture.Sample(input.uv).rgb;
+	let depth = depthTexture.Sample(input.uv).x;
+
+	let linearDepth = passData.zNear / depth;
+
+	let totalMie = (1.0).xxx;
+
+	// get the atmosphere color
+	for atmosphereIndex in u32(0) -> passData.atmosphereCount
+	{
+		let atmosphere = passData.atmospheres[atmosphereIndex];
+
+		let atmosphereMie = (0.0).xxx;
+		if (atmosphere.shape == AtmosphereShape.RoundCube)
+		{
+			color = RoundCubeAtmosphere.ComputeScattering(
+				color,                          // scene color, the color of the current pixel being rendered
+				cameraPos,                      // the position of the camera
+				viewVector,                     // the camera vector (ray direction of this pixel)
+				linearDepth,                    // max dist, essentially the scene depth
+				atmosphere,
+				inout atmosphereMie
+			);
+		}
+		else if (atmosphere.shape == AtmosphereShape.Torus)
+		{
+			color = TorusAtmosphere.ComputeScattering(
+				color,                          // scene color, the color of the current pixel being rendered
+				cameraPos,                      // the position of the camera
+				viewVector,                     // the camera vector (ray direction of this pixel)
+				linearDepth,                    // max dist, essentially the scene depth
+				atmosphere,
+				inout atmosphereMie
+			);
+		}
+		}
+
+		//let dist = distRayPoint(cameraPos, atmosphere.sunDir, atmosphere.planetPosition) - atmosphere.atmosphereMaxHeight * 0.6;
+		//let factor = clamp01(dist / atmosphere.atmosphereMaxHeight).xxx;
+
+		//totalMie = lerp(atmosphereMie, totalMie, factor);
+	}
+
+    let allowMie = linearDepth > passData.sunDistance;
+	let sundir = passData.sunDir;
+    let mu = dot(viewVector, sundir);
+    let mumu = mu * mu;
+
+	let gg = passData.mieScattering * passData.mieScattering;
+    let phaseMie = select(allowMie, 
+		3.0 / (25.1327412287 /* (8 * pi) */) * ((1.0 - gg) * (mumu + 1.0)) / (pow(1.0 + gg - 2.0 * mu * passData.mieScattering, 1.5) * (2.0 + gg)), 
+		0.0);
+
+	let output: FragOut;
+	output.color = vec4[f32](color + phaseMie.xxx * totalMie, 1.0);
+
+	return output;
+}
