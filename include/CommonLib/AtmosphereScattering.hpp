@@ -23,6 +23,7 @@ namespace tsom
 	{
 		Nz::Vector3f sunDir = Nz::Vector3f(0.852868497f, 0.5f, 0.150383770f);
 		float mieScattering = 0.9f;
+		float sunDistance = 1.0f;
 	};
 
 	struct AtmosphereScattering

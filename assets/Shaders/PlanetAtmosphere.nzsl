@@ -43,6 +43,7 @@ struct PassData
 	zNear: f32,
 	sunDir: vec3[f32],
 	mieScattering: f32,
+	sunDistance: f32,
 
 	atmosphereCount: u32,
 	atmospheres: array[AtmosphereScatteringData, MaxAtmosphereCount]
@@ -110,7 +111,7 @@ fn main(input: VertOut) -> FragOut
 		}
 	}
 
-    let allowMie = isinf(linearDepth);
+    let allowMie = linearDepth > passData.sunDistance;
 	let sundir = passData.sunDir;
     let mu = dot(viewVector, sundir);
     let mumu = mu * mu;
