@@ -419,15 +419,10 @@ namespace tsom
 	{
 		std::uint32_t remainder;
 		const Nz::Collider3D* subCollider = collider.GetSubCollider(hitSubshapeId, remainder);
-		if (!subCollider)
+		if (!subCollider || subCollider->GetType() != Nz::ColliderType3D::Mesh)
 			return std::nullopt;
 
 		Nz::UInt32 userdata = SafeCast<const Nz::MeshCollider3D*>(subCollider)->GetTriangleUserData(remainder);
-
-		Nz::Vector3f blockPos = hitPos - hitNormal * m_blockSize * 0.25f;
-		std::optional<Nz::Vector3ui> blockIndices = ComputeCoordinates(blockPos);
-		if (!blockIndices)
-			return std::nullopt;
 
 		return HitBlock{
 			.direction = static_cast<Direction>(userdata % 6),
