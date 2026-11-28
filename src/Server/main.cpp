@@ -93,6 +93,7 @@ int ServerMain(int argc, char* argv[])
 			.id = 1,
 			.generatorName = "bob",
 			.type = "round_cube_planet",
+			.position = Nz::Vector3d(10000.0, -5000.0, 1000.0),
 			.chunkCount = Nz::Vector3ui(15),
 			.properties = nlohmann::json{
 				{ "BlockSize", 0.5f },
