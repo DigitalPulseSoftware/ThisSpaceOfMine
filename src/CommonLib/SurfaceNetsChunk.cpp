@@ -566,7 +566,7 @@ namespace tsom
 
 					std::optional<Nz::EnumArray<Nz::BoxCorner, Nz::Vector3f>> corners;
 
-					auto DrawFace = [&](Direction direction, bool interiorFace, const std::array<Nz::BoxCorner, 4>& faceCorners)
+					auto DrawFace = [&](Direction direction, const std::array<Nz::BoxCorner, 4>& faceCorners)
 					{
 						if (!corners)
 							corners = BuildCorners(blockIndices, neighborChunks);
@@ -575,11 +575,7 @@ namespace tsom
 						assert(vertexAttributes.position);
 
 						constexpr std::array<Nz::UInt32, 6> s_indices = { 0, 2, 1, 1, 2, 3 };
-						constexpr std::array<Nz::UInt32, 6> s_reversedIndices = { 0, 1, 2, 1, 3, 2 };
-
-						const std::array<Nz::UInt32, 6>& faceIndices = (interiorFace) ? s_reversedIndices : s_indices;
-
-						for (Nz::UInt32 index : faceIndices)
+						for (Nz::UInt32 index : s_indices)
 							indices.push_back(vertexAttributes.firstIndex + index);
 
 						for (std::size_t vertIndex = 0; vertIndex < 4; ++vertIndex)
@@ -588,8 +584,8 @@ namespace tsom
 						if (vertexAttributes.normal)
 						{
 							// Per face normal
-							Nz::Vector3f n0 = Nz::Vector3f::CrossProduct(vertexAttributes.position[faceIndices[1]] - vertexAttributes.position[faceIndices[0]], vertexAttributes.position[faceIndices[2]] - vertexAttributes.position[faceIndices[0]]);
-							Nz::Vector3f n1 = Nz::Vector3f::CrossProduct(vertexAttributes.position[faceIndices[4]] - vertexAttributes.position[faceIndices[3]], vertexAttributes.position[faceIndices[5]] - vertexAttributes.position[faceIndices[3]]);
+							Nz::Vector3f n0 = Nz::Vector3f::CrossProduct(vertexAttributes.position[s_indices[1]] - vertexAttributes.position[s_indices[0]], vertexAttributes.position[s_indices[2]] - vertexAttributes.position[s_indices[0]]);
+							Nz::Vector3f n1 = Nz::Vector3f::CrossProduct(vertexAttributes.position[s_indices[4]] - vertexAttributes.position[s_indices[3]], vertexAttributes.position[s_indices[5]] - vertexAttributes.position[s_indices[3]]);
 
 							Nz::Vector3f faceNormal = Nz::Vector3f::Normalize(n0 + n1);
 							for (unsigned int i = 0; i < 4; ++i)
@@ -620,49 +616,49 @@ namespace tsom
 					// Up
 					if (IsTransparent(GetNeighborBlock(neighborChunks, blockIndices, s_blockDirOffset[Direction::Up])))
 					{
-						DrawFace(Direction::Up, false, { Nz::BoxCorner::RightTopNear, Nz::BoxCorner::LeftTopNear, Nz::BoxCorner::RightBottomNear, Nz::BoxCorner::LeftBottomNear });
+						DrawFace(Direction::Up, { Nz::BoxCorner::RightTopNear, Nz::BoxCorner::LeftTopNear, Nz::BoxCorner::RightBottomNear, Nz::BoxCorner::LeftBottomNear });
 						if (blockData.isDoubleSided && generateVisualMesh)
-							DrawFace(Direction::Up, true, { Nz::BoxCorner::LeftTopNear, Nz::BoxCorner::RightTopNear, Nz::BoxCorner::LeftBottomNear, Nz::BoxCorner::RightBottomNear });
+							DrawFace(Direction::Up, { Nz::BoxCorner::LeftTopNear, Nz::BoxCorner::RightTopNear, Nz::BoxCorner::LeftBottomNear, Nz::BoxCorner::RightBottomNear });
 					}
 
 					// Down
 					if (IsTransparent(GetNeighborBlock(neighborChunks, blockIndices, s_blockDirOffset[Direction::Down])))
 					{
-						DrawFace(Direction::Down, false, { Nz::BoxCorner::LeftTopFar, Nz::BoxCorner::RightTopFar, Nz::BoxCorner::LeftBottomFar, Nz::BoxCorner::RightBottomFar });
+						DrawFace(Direction::Down, { Nz::BoxCorner::LeftTopFar, Nz::BoxCorner::RightTopFar, Nz::BoxCorner::LeftBottomFar, Nz::BoxCorner::RightBottomFar });
 						if (blockData.isDoubleSided && generateVisualMesh)
-							DrawFace(Direction::Down, true, { Nz::BoxCorner::RightTopFar, Nz::BoxCorner::LeftTopFar, Nz::BoxCorner::RightBottomFar, Nz::BoxCorner::LeftBottomFar });
+							DrawFace(Direction::Down, { Nz::BoxCorner::RightTopFar, Nz::BoxCorner::LeftTopFar, Nz::BoxCorner::RightBottomFar, Nz::BoxCorner::LeftBottomFar });
 					}
 
 					// Front
 					if (IsTransparent(GetNeighborBlock(neighborChunks, blockIndices, s_blockDirOffset[Direction::Front])))
 					{
-						DrawFace(Direction::Front, false, { Nz::BoxCorner::RightTopFar, Nz::BoxCorner::RightTopNear, Nz::BoxCorner::RightBottomFar, Nz::BoxCorner::RightBottomNear });
+						DrawFace(Direction::Front, { Nz::BoxCorner::RightTopFar, Nz::BoxCorner::RightTopNear, Nz::BoxCorner::RightBottomFar, Nz::BoxCorner::RightBottomNear });
 						if (blockData.isDoubleSided && generateVisualMesh)
-							DrawFace(Direction::Front, true, { Nz::BoxCorner::RightTopNear, Nz::BoxCorner::RightTopFar, Nz::BoxCorner::RightBottomNear, Nz::BoxCorner::RightBottomFar });
+							DrawFace(Direction::Front, { Nz::BoxCorner::RightTopNear, Nz::BoxCorner::RightTopFar, Nz::BoxCorner::RightBottomNear, Nz::BoxCorner::RightBottomFar });
 					}
 
 					// Back
 					if (IsTransparent(GetNeighborBlock(neighborChunks, blockIndices, s_blockDirOffset[Direction::Back])))
 					{
-						DrawFace(Direction::Back, false, { Nz::BoxCorner::LeftTopNear, Nz::BoxCorner::LeftTopFar, Nz::BoxCorner::LeftBottomNear, Nz::BoxCorner::LeftBottomFar });
+						DrawFace(Direction::Back, { Nz::BoxCorner::LeftTopNear, Nz::BoxCorner::LeftTopFar, Nz::BoxCorner::LeftBottomNear, Nz::BoxCorner::LeftBottomFar });
 						if (blockData.isDoubleSided && generateVisualMesh)
-							DrawFace(Direction::Back, true, { Nz::BoxCorner::LeftTopFar, Nz::BoxCorner::LeftTopNear, Nz::BoxCorner::LeftBottomFar, Nz::BoxCorner::LeftBottomNear });
+							DrawFace(Direction::Back, { Nz::BoxCorner::LeftTopFar, Nz::BoxCorner::LeftTopNear, Nz::BoxCorner::LeftBottomFar, Nz::BoxCorner::LeftBottomNear });
 					}
 
 					// Left
 					if (IsTransparent(GetNeighborBlock(neighborChunks, blockIndices, s_blockDirOffset[Direction::Left])))
 					{
-						DrawFace(Direction::Left, false, { Nz::BoxCorner::RightBottomNear, Nz::BoxCorner::LeftBottomNear, Nz::BoxCorner::RightBottomFar, Nz::BoxCorner::LeftBottomFar });
+						DrawFace(Direction::Left, { Nz::BoxCorner::RightBottomNear, Nz::BoxCorner::LeftBottomNear, Nz::BoxCorner::RightBottomFar, Nz::BoxCorner::LeftBottomFar });
 						if (blockData.isDoubleSided && generateVisualMesh)
-							DrawFace(Direction::Left, true, { Nz::BoxCorner::LeftBottomNear, Nz::BoxCorner::RightBottomNear, Nz::BoxCorner::LeftBottomFar, Nz::BoxCorner::RightBottomFar });
+							DrawFace(Direction::Left, { Nz::BoxCorner::LeftBottomNear, Nz::BoxCorner::RightBottomNear, Nz::BoxCorner::LeftBottomFar, Nz::BoxCorner::RightBottomFar });
 					}
 
 					// Right
 					if (IsTransparent(GetNeighborBlock(neighborChunks, blockIndices, s_blockDirOffset[Direction::Right])))
 					{
-						DrawFace(Direction::Right, false, { Nz::BoxCorner::LeftTopNear, Nz::BoxCorner::RightTopNear, Nz::BoxCorner::LeftTopFar, Nz::BoxCorner::RightTopFar });
+						DrawFace(Direction::Right, { Nz::BoxCorner::LeftTopNear, Nz::BoxCorner::RightTopNear, Nz::BoxCorner::LeftTopFar, Nz::BoxCorner::RightTopFar });
 						if (blockData.isDoubleSided && generateVisualMesh)
-							DrawFace(Direction::Right, true, { Nz::BoxCorner::RightTopNear, Nz::BoxCorner::LeftTopNear, Nz::BoxCorner::RightTopFar, Nz::BoxCorner::LeftTopFar });
+							DrawFace(Direction::Right, { Nz::BoxCorner::RightTopNear, Nz::BoxCorner::LeftTopNear, Nz::BoxCorner::RightTopFar, Nz::BoxCorner::LeftTopFar });
 					}
 				}
 			}
