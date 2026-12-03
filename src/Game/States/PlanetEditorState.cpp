@@ -3,6 +3,7 @@
 // For conditions of distribution and use, see copyright notice in LICENSE
 
 #include <Game/States/PlanetEditorState.hpp>
+#include <ClientLib/ClientAssetLibraryAppComponent.hpp>
 #include <ClientLib/ClientChunkEntities.hpp>
 #include <ClientLib/ClientConfigs.hpp>
 #include <ClientLib/EscapeMenu.hpp>
