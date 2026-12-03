@@ -28,7 +28,7 @@ namespace tsom
 	{
 		NAZARA_USE_ANONYMOUS_NAMESPACE
 
-		m_chunkOffset = parentChunkContainer.GetChunkOffset() + Nz::Vector3f(ChunkSize * parentChunkContainer.GetTileSize() * 0.5f + parentChunkContainer.GetTileSize() * 4.0f); //< Why 4 works?
+		m_chunkOffset = parentChunkContainer.GetChunkOffset() + Nz::Vector3f(ChunkSize * parentChunkContainer.GetTileSize() * 0.5f);
 
 		// Create LOD chunks
 		parentChunkContainer.ForEachChunk([this](const ChunkIndices& /*chunkIndices*/, const Chunk& chunk)

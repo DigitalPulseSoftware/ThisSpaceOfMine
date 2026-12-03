@@ -526,7 +526,7 @@ namespace tsom
 
 				if (count > 0)
 				{
-					Nz::Vector3f smoothOffset = total / float(count) - Nz::Vector3f(m_blockSize * 0.5f);
+					Nz::Vector3f smoothOffset = total / float(count) - Nz::Vector3f(0.5f);
 					corners[boxCorners[vertIndex]] = blockOffset + m_blockSize * Nz::Lerp(blockyOffset, smoothOffset, minSmoothness);
 				}
 				else
