@@ -137,7 +137,7 @@ namespace tsom
 			auto& swapchain = SetupSwapchain(world, window);
 
 #ifdef TSOM_DEV_TOOLS
-			m_imguiRuntime.emplace(GetApp(), window, swapchain);
+			m_imguiRuntime.emplace(window, swapchain);
 #endif
 
 			// TODO: Find a better place

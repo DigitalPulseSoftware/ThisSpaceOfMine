@@ -25,7 +25,7 @@ namespace tsom
 	class TSOM_CLIENTLIB_API ImGuiRuntime
 	{
 		public:
-			ImGuiRuntime(Nz::ApplicationBase& app, Nz::Window& window, Nz::WindowSwapchain& swapchain);
+			ImGuiRuntime(Nz::Window& window, Nz::WindowSwapchain& swapchain);
 			ImGuiRuntime(const ImGuiRuntime&) = delete;
 			ImGuiRuntime(ImGuiRuntime&&) = delete;
 			~ImGuiRuntime();
@@ -39,7 +39,6 @@ namespace tsom
 			ImGuiRuntime& operator=(ImGuiRuntime&&) = delete;
 
 		private:
-			Nz::ImGuiPlugin* m_imgui;
 			ImGuiContext* m_imguiContext;
 	};
 }

@@ -19,6 +19,7 @@
 #include <Nazara/Physics3D/Physics3D.hpp>
 #include <Nazara/Platform/WindowingAppComponent.hpp>
 #include <Nazara/Renderer/GpuSwitch.hpp>
+#include <Nazara/Renderer/Plugins/ImGuiPlugin.hpp>
 #include <Nazara/Widgets/Widgets.hpp>
 #include <Main/Main.hpp>
 #include <spdlog/spdlog.h>
@@ -32,6 +33,7 @@ int GameMain(int argc, char* argv[])
 
 	Nz::PluginManagerAppComponent& pluginManager = app.AddComponent<Nz::PluginManagerAppComponent>();
 	pluginManager.Load<Nz::AssimpPlugin>();
+	pluginManager.Load<Nz::ImGuiPlugin>();
 
 	app.AddComponent<Nz::EntitySystemAppComponent>();
 	app.AddComponent<Nz::FilesystemAppComponent>();

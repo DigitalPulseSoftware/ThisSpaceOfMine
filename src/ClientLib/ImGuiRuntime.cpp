@@ -4,7 +4,6 @@
 
 #include <ClientLib/ImGuiRuntime.hpp>
 #include <Nazara/Core/ApplicationBase.hpp>
-#include <Nazara/Core/PluginManagerAppComponent.hpp>
 #include <Nazara/Graphics/Graphics.hpp>
 #include <Nazara/Graphics/ImGuiPipelinePass.hpp>
 #include <Nazara/Graphics/Material.hpp>
@@ -13,34 +12,37 @@
 
 namespace tsom
 {
-	ImGuiRuntime::ImGuiRuntime(Nz::ApplicationBase& app, Nz::Window& window, Nz::WindowSwapchain& swapchain)
+	ImGuiRuntime::ImGuiRuntime(Nz::Window& window, Nz::WindowSwapchain& swapchain)
 	{
-		auto& pluginManager = app.GetComponent<Nz::PluginManagerAppComponent>();
-		m_imgui = &pluginManager.Load<Nz::ImGuiPlugin>();
-
 		IMGUI_CHECKVERSION();
 		m_imguiContext = ImGui::CreateContext();
 		ImGuiIO& io = ImGui::GetIO();
 
-		m_imgui->SetupContext(m_imguiContext, window);
-		m_imgui->SetupRenderer(m_imguiContext, swapchain);
+		Nz::ImGuiPlugin* imgui = Nz::ImGuiPlugin::Instance();
+		imgui->SetupContext(m_imguiContext, window);
+		imgui->SetupRenderer(m_imguiContext, swapchain);
 
 		Nz::Graphics* graphics = Nz::Graphics::Instance();
-		Nz::ImGuiPipelinePass::RegisterPass(graphics->GetFramePipelinePassRegistry(), *m_imgui, m_imguiContext);
+		Nz::ImGuiPipelinePass::RegisterPass(graphics->GetFramePipelinePassRegistry(), m_imguiContext);
 	}
 
 	ImGuiRuntime::~ImGuiRuntime()
 	{
-		m_imgui->ShutdownRenderer(m_imguiContext);
-		m_imgui->ShutdownContext(m_imguiContext);
+		Nz::ImGuiPlugin* imgui = Nz::ImGuiPlugin::Instance();
+		imgui->ShutdownRenderer(m_imguiContext);
+		imgui->ShutdownContext(m_imguiContext);
 		ImGui::DestroyContext(m_imguiContext);
 	}
 
 	void ImGuiRuntime::BeginFrame(Nz::Time elapsedTime)
 	{
-		m_imgui->NewFrame(m_imguiContext, elapsedTime);
+		Nz::ImGuiPlugin* imgui = Nz::ImGuiPlugin::Instance();
+		imgui->NewFrame(m_imguiContext, elapsedTime);
 
 		ImGui::NewFrame();
+
+		ImGuiIO& io = ImGui::GetIO();
+		ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
 	}
 
 	void ImGuiRuntime::EndFrame()
