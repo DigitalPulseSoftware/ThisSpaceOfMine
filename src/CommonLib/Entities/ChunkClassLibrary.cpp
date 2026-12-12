@@ -36,7 +36,6 @@ namespace tsom
 				EntityClass::Property { .name = "Atmosphere.MaxHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(192.f),                                   .isNetworked = true },
 				EntityClass::Property { .name = "Atmosphere.ScatteringStrength", .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(1.f),                                     .isNetworked = true },
 				EntityClass::Property { .name = "Atmosphere.WaveLengths",        .type = EntityPropertyType::Float3,      .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float3>(Nz::Vector3f(700.f, 530.f, 440.f)),      .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.MieScattering",      .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(0.9),                                     .isNetworked = true },
 				EntityClass::Property { .name = "Atmosphere.MieHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(5.f),                                     .isNetworked = true },
 				EntityClass::Property { .name = "Atmosphere.DensityFalloff",     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(20.f),                                    .isNetworked = true },
 			}
@@ -68,7 +67,6 @@ namespace tsom
 				EntityClass::Property { .name = "Atmosphere.MaxHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(192.f),                                   .isNetworked = true },
 				EntityClass::Property { .name = "Atmosphere.ScatteringStrength", .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(1.f),                                     .isNetworked = true },
 				EntityClass::Property { .name = "Atmosphere.WaveLengths",        .type = EntityPropertyType::Float3,      .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float3>(Nz::Vector3f(700.f, 530.f, 440.f)),      .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.MieScattering",      .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(0.9),                                     .isNetworked = true },
 				EntityClass::Property { .name = "Atmosphere.MieHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(5.f),                                     .isNetworked = true },
 				EntityClass::Property { .name = "Atmosphere.DensityFalloff",     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(20.f),                                    .isNetworked = true },
 			}
@@ -101,7 +99,6 @@ namespace tsom
 				EntityClass::Property { .name = "Atmosphere.MaxHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(192.f),                                   .isNetworked = true },
 				EntityClass::Property { .name = "Atmosphere.ScatteringStrength", .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(1.f),                                     .isNetworked = true },
 				EntityClass::Property { .name = "Atmosphere.WaveLengths",        .type = EntityPropertyType::Float3,      .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float3>(Nz::Vector3f(700.f, 530.f, 440.f)),      .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.MieScattering",      .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(0.9),                                     .isNetworked = true },
 				EntityClass::Property { .name = "Atmosphere.MieHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(5.f),                                     .isNetworked = true },
 				EntityClass::Property { .name = "Atmosphere.DensityFalloff",     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(20.f),                                    .isNetworked = true },
 			}
