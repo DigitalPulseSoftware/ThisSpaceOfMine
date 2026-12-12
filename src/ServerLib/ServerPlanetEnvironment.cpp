@@ -159,7 +159,7 @@ namespace tsom
 
 		auto& physicsSystem = m_world->GetSystem<Nz::Physics3DSystem>();
 		m_world->AddSystem<BuoyancySystem>(*planetComponent.planet, physicsSystem.GetPhysWorld(), m_debugDrawer.get());
-		m_world->AddSystem<GravityPhysicsSystem>(*planetComponent.planet, physicsSystem.GetPhysWorld());
+		m_world->AddSystem<GravityPhysicsSystem>(*planetComponent.planet, physicsSystem);
 		m_world->AddSystem<ChunkEntitiesSystem>();
 
 		if (m_databaseId)
