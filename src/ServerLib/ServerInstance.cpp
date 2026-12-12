@@ -63,6 +63,8 @@ namespace tsom
 
 		m_sessionManagers.clear();
 		m_players.Clear();
+		m_databaseEnvironments.clear();
+		m_spaceCellEnvironments.clear();
 	}
 
 	void ServerInstance::BroadcastChatMessage(std::string message, std::optional<PlayerIndex> senderIndex)
