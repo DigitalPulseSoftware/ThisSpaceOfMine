@@ -13,7 +13,7 @@
 
 namespace Nz
 {
-	class PhysWorld3D;
+	class Physics3DSystem;
 }
 
 namespace tsom
@@ -23,7 +23,7 @@ namespace tsom
 	class TSOM_COMMONLIB_API GravityPhysicsSystem : public Nz::PhysWorld3DStepListener
 	{
 		public:
-			GravityPhysicsSystem(entt::registry& registry, const GravityController& gravityController, Nz::PhysWorld3D& physWorld);
+			GravityPhysicsSystem(entt::registry& registry, const GravityController& gravityController, Nz::Physics3DSystem& physSystem);
 			GravityPhysicsSystem(const GravityPhysicsSystem&) = delete;
 			GravityPhysicsSystem(GravityPhysicsSystem&&) = delete;
 			~GravityPhysicsSystem();
@@ -36,7 +36,7 @@ namespace tsom
 		private:
 			entt::registry& m_registry;
 			const GravityController& m_gravityController;
-			Nz::PhysWorld3D& m_physWorld;
+			Nz::Physics3DSystem& m_physSystem;
 	};
 }
 
