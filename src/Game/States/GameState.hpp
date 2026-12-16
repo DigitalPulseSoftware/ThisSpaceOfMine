@@ -33,6 +33,7 @@ namespace Nz
 {
 	class DebugDrawer;
 	class LabelWidget;
+	class ScriptableFrameGraph;
 	class SimpleLabelWidget;
 }
 
@@ -106,6 +107,7 @@ namespace tsom
 			Nz::Vector3f RaycastCamera(const Nz::Vector3f& from, const Nz::Vector3f& to);
 			void OnTick(Nz::Time elapsedTime, bool lastTick);
 			void SendInputs();
+			void UpdateGraphicsSettings(bool applyPipeline);
 			void UpdateHealthAndOxygenText();
 
 			NazaraSlot(ClassInstanceComponent, OnPropertyUpdate, m_controlledEntityPropertyUpdate);
@@ -169,6 +171,7 @@ namespace tsom
 			std::optional<PilotedShip> m_pilotedShip;
 			std::shared_ptr<DebugOverlay> m_debugOverlay; 
 			std::size_t m_toolIndex;
+			std::shared_ptr<Nz::ScriptableFrameGraph> m_frameGraph;
 #ifdef TSOM_DEV_TOOLS
 			std::unique_ptr<ToolBase> m_cameraTool;
 #endif

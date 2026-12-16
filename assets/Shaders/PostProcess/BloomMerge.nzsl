@@ -1,0 +1,29 @@
+[nzsl("1.2")]
+module TSOM.PostProcess.BloomMerge;
+
+import VertOut, VertexShader from Engine.FullscreenVertex;
+
+external
+{
+	[binding(0)] sceneTexture: sampler2D[f32],
+	[binding(1)] bloomTexture: sampler2D[f32]
+}
+
+struct FragOut
+{
+	[location(0)] color: vec4[f32]
+}
+
+[entry(frag)]
+fn main(input: VertOut) -> FragOut
+{
+	let sceneColor = sceneTexture.Sample(input.uv);
+	let bloomColor = bloomTexture.Sample(input.uv);
+
+	let bloomStrengh = 0.1;
+
+	let output: FragOut;
+	output.color = vec4(lerp(sceneColor.rgb, bloomColor.rgb, bloomStrengh.xxx), sceneColor.a);
+
+	return output;
+}

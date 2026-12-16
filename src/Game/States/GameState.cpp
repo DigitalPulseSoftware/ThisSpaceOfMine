@@ -110,13 +110,10 @@ namespace tsom
 		{
 			auto& cameraNode = m_cameraEntity.emplace<Nz::NodeComponent>();
 
-#ifdef TSOM_DEV_TOOLS
-			auto passList = filesystem.Load<Nz::PipelinePassList>(stateData.imgui ? "CookedAssets/Passes/3d_dev.passlist" : "CookedAssets/Passes/3d.passlist");
-#else
-			auto passList = filesystem.Load<Nz::PipelinePassList>("CookedAssets/Passes/3d.passlist");
-#endif
+			m_frameGraph = filesystem.Load<Nz::ScriptableFrameGraph>("CookedAssets/Passes/3d.lua");
+			UpdateGraphicsSettings(false);
 
-			auto& cameraComponent = m_cameraEntity.emplace<Nz::CameraComponent>(stateData.renderTarget, std::move(passList));
+			auto& cameraComponent = m_cameraEntity.emplace<Nz::CameraComponent>(stateData.renderTarget, m_frameGraph->Build());
 			cameraComponent.EnableInfiniteZFar(true);
 			cameraComponent.EnableReversedZ(true);
 			cameraComponent.UpdateClearColor(Nz::Color::Black());
@@ -1588,6 +1585,19 @@ namespace tsom
 		}
 
 		GetStateData().networkSession->SendPacket(inputPacket);
+	}
+
+	void GameState::UpdateGraphicsSettings(bool applyPipeline)
+	{
+		auto& stateData = GetStateData();
+		m_frameGraph->SetConfig("Bloom", stateData.config->GetBoolValue(Config::Graphics_EnableBloom));
+		m_frameGraph->SetConfig("ImGui", true);
+
+		if (applyPipeline)
+		{
+			auto& cameraComponent = m_cameraEntity.get<Nz::CameraComponent>();
+			cameraComponent.UpdatePipelinePasses(m_frameGraph->Build());
+		}
 	}
 
 	void GameState::UpdateHealthAndOxygenText()

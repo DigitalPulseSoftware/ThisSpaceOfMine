@@ -1,0 +1,56 @@
+[nzsl("1.2")]
+module TSOM.PostProcess.BloomUpscale;
+
+import VertOut, VertexShader from Engine.FullscreenVertex;
+
+external
+{
+	[binding(0)] inputTexture: sampler2D[f32]
+}
+
+struct FragOut
+{
+	[location(0)] color: vec4[f32]
+}
+
+// From https://learnopengl.com/Guest-Articles/2022/Phys.-Based-Bloom
+[entry(frag)]
+fn main(input: VertOut) -> FragOut
+{
+    // The filter kernel is applied with a radius, specified in texture
+    // coordinates, so that the radius will vary across mip resolutions.
+    let filterRadius = 0.005;
+
+    let x = filterRadius;
+    let y = x;
+
+    // Take 9 samples around current texel:
+    // a - b - c
+    // d - e - f
+    // g - h - i
+    // === ('e' is the current texel) ===
+    let a = inputTexture.Sample(vec2(input.uv.x - x, input.uv.y + y)).rgb;
+    let b = inputTexture.Sample(vec2(input.uv.x,     input.uv.y + y)).rgb;
+    let c = inputTexture.Sample(vec2(input.uv.x + x, input.uv.y + y)).rgb;
+
+    let d = inputTexture.Sample(vec2(input.uv.x - x, input.uv.y)).rgb;
+    let e = inputTexture.Sample(vec2(input.uv.x,     input.uv.y)).rgb;
+    let f = inputTexture.Sample(vec2(input.uv.x + x, input.uv.y)).rgb;
+
+    let g = inputTexture.Sample(vec2(input.uv.x - x, input.uv.y - y)).rgb;
+    let h = inputTexture.Sample(vec2(input.uv.x,     input.uv.y - y)).rgb;
+    let i = inputTexture.Sample(vec2(input.uv.x + x, input.uv.y - y)).rgb;
+
+    // Apply weighted distribution, by using a 3x3 tent filter:
+    //  1   | 1 2 1 |
+    // -- * | 2 4 2 |
+    // 16   | 1 2 1 |
+    let upsample = e*4.0;
+    upsample += (b+d+f+h)*2.0;
+    upsample += (a+c+g+i);
+    upsample *= 1.0 / 16.0;
+
+	let output: FragOut;
+	output.color = vec4(upsample, 1.0);
+	return output;
+}

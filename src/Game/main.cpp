@@ -14,6 +14,7 @@
 #include <Nazara/Core/TaskSchedulerAppComponent.hpp>
 #include <Nazara/Core/Plugins/AssimpPlugin.hpp>
 #include <Nazara/Graphics/Graphics.hpp>
+#include <Nazara/Graphics/Plugins/ScriptableFrameGraphPlugin.hpp>
 #include <Nazara/Network/Network.hpp>
 #include <Nazara/Network/WebServiceAppComponent.hpp>
 #include <Nazara/Physics3D/Physics3D.hpp>
@@ -34,6 +35,7 @@ int GameMain(int argc, char* argv[])
 	Nz::PluginManagerAppComponent& pluginManager = app.AddComponent<Nz::PluginManagerAppComponent>();
 	pluginManager.Load<Nz::AssimpPlugin>();
 	pluginManager.Load<Nz::ImGuiPlugin>();
+	pluginManager.Load<Nz::ScriptableFrameGraphPlugin>();
 
 	app.AddComponent<Nz::EntitySystemAppComponent>();
 	app.AddComponent<Nz::FilesystemAppComponent>();

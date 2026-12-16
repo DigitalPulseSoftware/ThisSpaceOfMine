@@ -1,0 +1,65 @@
+[nzsl("1.2")]
+module TSOM.PostProcess.BloomDownscale;
+
+import VertOut, VertexShader from Engine.FullscreenVertex;
+
+external
+{
+	[binding(0)] inputTexture: sampler2D[f32]
+}
+
+struct FragOut
+{
+	[location(0)] color: vec4[f32]
+}
+
+// From https://learnopengl.com/Guest-Articles/2022/Phys.-Based-Bloom
+[entry(frag)]
+fn main(input: VertOut) -> FragOut
+{
+	// Take 13 samples around current texel:
+	// a - b - c
+	// - j - k -
+	// d - e - f
+	// - l - m -
+	// g - h - i
+	// === ('e' is the current texel) ===
+	let a = inputTexture.SampleOffset(input.uv, vec2(-2,  2)).rgb;
+	let b = inputTexture.SampleOffset(input.uv, vec2( 0,  2)).rgb;
+	let c = inputTexture.SampleOffset(input.uv, vec2( 2,  2)).rgb;
+
+	let d = inputTexture.SampleOffset(input.uv, vec2(-2,  0)).rgb;
+	let e = inputTexture.SampleOffset(input.uv, vec2( 0,  0)).rgb;
+	let f = inputTexture.SampleOffset(input.uv, vec2( 2,  0)).rgb;
+
+	let g = inputTexture.SampleOffset(input.uv, vec2(-2, -2)).rgb;
+	let h = inputTexture.SampleOffset(input.uv, vec2( 0, -2)).rgb;
+	let i = inputTexture.SampleOffset(input.uv, vec2( 2, -2)).rgb;
+
+	let j = inputTexture.SampleOffset(input.uv, vec2(-1,  1)).rgb;
+	let k = inputTexture.SampleOffset(input.uv, vec2( 1,  1)).rgb;
+	let l = inputTexture.SampleOffset(input.uv, vec2(-1, -1)).rgb;
+	let m = inputTexture.SampleOffset(input.uv, vec2( 1, -1)).rgb;
+
+	// Apply weighted distribution:
+	// 0.5 + 0.125 + 0.125 + 0.125 + 0.125 = 1
+	// a,b,d,e * 0.125
+	// b,c,e,f * 0.125
+	// d,e,g,h * 0.125
+	// e,f,h,i * 0.125
+	// j,k,l,m * 0.5
+	// This shows 5 square areas that are being sampled. But some of them overlap,
+	// so to have an energy preserving downsample we need to make some adjustments.
+	// The weights are the distributed, so that the sum of j,k,l,m (e.g.)
+	// contribute 0.5 to the final color output. The code below is written
+	// to effectively yield this sum. We get:
+	// 0.125*5 + 0.03125*4 + 0.0625*4 = 1
+	let downsample = e*0.125;
+	downsample += (a+c+g+i)*0.03125;
+	downsample += (b+d+f+h)*0.0625;
+	downsample += (j+k+l+m)*0.125;
+
+	let output: FragOut;
+	output.color = vec4(downsample, 1.0);
+	return output;
+}
