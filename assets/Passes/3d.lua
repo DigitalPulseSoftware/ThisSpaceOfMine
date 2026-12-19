@@ -29,7 +29,8 @@ return function (config)
 				Attachment = forwardOutput,
 				Clear = ClearColor.Viewer
 			}
-		}
+		},
+		Flags = FramePipelinePassFlags.LightShadowing
 	})
 
 	local atmosphereOutput = frameGraph:AddAttachment("AtmosphereOutput", { Format = PixelFormat.RGBA16F })
