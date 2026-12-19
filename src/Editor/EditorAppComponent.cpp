@@ -7,7 +7,6 @@
 #include <ClientLib/ClientFramePipeline.hpp>
 #include <ClientLib/RenderConstants.hpp>
 #include <ClientLib/Rendering/AtmosphereScatteringPipelinePass.hpp>
-#include <ClientLib/Rendering/SSAOPipelinePass.hpp>
 #include <ClientLib/Systems/AnimationSystem.hpp>
 #include <ClientLib/Systems/LevelOfDetailSystem.hpp>
 #include <ClientLib/Systems/NetworkMovementInterpolationSystem.hpp>
@@ -139,7 +138,6 @@ namespace tsom
 
 			// TODO: Find a better place
 			tsom::AtmosphereScatteringPipelinePass::Register(*m_world);
-			tsom::SSAOPipelinePass::Register(*m_world);
 
 			m_renderTarget = std::make_shared<Nz::RenderWindow>(swapchain);
 			entt::handle camera2D = SetupCamera();
