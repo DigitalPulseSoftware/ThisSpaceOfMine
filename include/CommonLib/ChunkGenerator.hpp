@@ -8,42 +8,67 @@
 #define TSOM_COMMONLIB_CHUNKGENERATOR_HPP
 
 #include <CommonLib/Export.hpp>
-#include <CommonLib/BlockIndex.hpp>
 #include <CommonLib/EntityProperties.hpp>
-#include <CommonLib/Scripting/ScriptingContext.hpp>
-#include <Nazara/Math/Vector3.hpp>
-#include <NazaraUtils/Result.hpp>
-#include <sol/sol.hpp>
+#include <memory>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
+namespace Nz
+{
+	class TaskScheduler;
+}
+
 namespace tsom
 {
 	class Chunk;
+	class ChunkContainer;
+	class ChunkProcessor;
 
 	class TSOM_COMMONLIB_API ChunkGenerator
 	{
 		public:
-			ChunkGenerator(Nz::ApplicationBase& app);
+			struct ProgressMonitor;
+
+			ChunkGenerator() = default;
 			ChunkGenerator(const ChunkGenerator&) = delete;
 			ChunkGenerator(ChunkGenerator&&) = delete;
-			~ChunkGenerator();
+			~ChunkGenerator() = default;
 
-			Nz::Result<std::vector<BlockIndex>, std::string> Generate(Chunk& chunk, const Nz::Vector3ui& chunkCount, const std::unordered_map<std::string, EntityProperty>& properties) const;
+			void AddPass(std::shared_ptr<const ChunkProcessor> processor, std::unordered_map<std::string, EntityProperty> properties);
 
-			inline const std::string& GetPlanetType() const;
+			void Generate(ChunkContainer& container, bool overwriteChunks) const;
+			void Generate(Chunk* chunk) const;
+			void Generate(std::span<Chunk*> chunks) const;
 
-			Nz::Result<void, std::string> Load(std::string_view scriptName);
+			std::shared_ptr<ProgressMonitor> GenerateAsync(Nz::TaskScheduler& taskScheduler, ChunkContainer& container, bool overwriteChunks) const;
+			std::shared_ptr<ProgressMonitor> GenerateAsync(Nz::TaskScheduler& taskScheduler, Chunk* chunks) const;
+			std::shared_ptr<ProgressMonitor> GenerateAsync(Nz::TaskScheduler& taskScheduler, std::span<Chunk*> chunks) const;
 
 			ChunkGenerator& operator=(const ChunkGenerator&) = delete;
 			ChunkGenerator& operator=(ChunkGenerator&&) = delete;
 
+			struct ProgressMonitor
+			{
+				virtual ~ProgressMonitor() = default;
+
+				virtual void Cancel() = 0;
+
+				virtual float GetGlobalProgress() const = 0;
+				virtual bool IsFinished() const = 0;
+			};
+
 		private:
-			sol::protected_function m_generationFunction;
-			std::string m_planetType;
-			ScriptingContext m_scriptingContext;
-			Nz::ApplicationBase& m_app;
+			class PassOrchestrator;
+
+			struct Pass
+			{
+				std::shared_ptr<const ChunkProcessor> processor;
+				std::unordered_map<std::string, EntityProperty> properties;
+			};
+
+			std::vector<std::shared_ptr<Pass>> m_passes;
 	};
 }
 

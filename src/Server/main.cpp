@@ -2,6 +2,7 @@
 // This file is part of the "This Space Of Mine" project
 // For conditions of distribution and use, see copyright notice in LICENSE
 
+#include <CommonLib/BlockLibrary.hpp>
 #include <CommonLib/HealthCheckerAppComponent.hpp>
 #include <CommonLib/InternalConstants.hpp>
 #include <CommonLib/UpdaterAppComponent.hpp>
@@ -9,6 +10,7 @@
 #include <Server/ServerConfigAppComponent.hpp>
 #include <Server/ServerConfigs.hpp>
 #include <Server/ServerUpdateAppComponent.hpp>
+#include <ServerLib/ChunkProcessorLibraryAppComponent.hpp>
 #include <ServerLib/PlayerTokenAppComponent.hpp>
 #include <ServerLib/ServerInstanceAppComponent.hpp>
 #include <ServerLib/Session/InitialSessionHandler.hpp>
@@ -71,6 +73,19 @@ int ServerMain(int argc, char* argv[])
 		app.AddComponent<tsom::ServerUpdateAppComponent>(updateBehavior, checkInterval, quitDelay);
 	}
 
+	tsom::BlockLibrary blockLibrary;
+	if (!filesystem.GetFileContent("CookedAssets/BlockData.json", [&](const void* ptr, Nz::UInt64 size)
+		{
+			blockLibrary.LoadFromString(std::string_view(reinterpret_cast<const char*>(ptr), Nz::SafeCast<std::size_t>(size)));
+			return true;
+		}))
+	{
+		spdlog::error("failed to load block data");
+		return EXIT_FAILURE;
+	}
+
+	app.AddComponent<tsom::ChunkProcessorLibraryAppComponent>(blockLibrary);
+
 	Nz::UInt16 serverPort = config.GetIntegerValue<Nz::UInt16>(tsom::Config::Server_Port);
 
 	tsom::ServerInstance::Config instanceConfig;
@@ -81,7 +96,7 @@ int ServerMain(int argc, char* argv[])
 	instanceConfig.enableDebugDrawer = config.GetBoolValue(tsom::Config::Debug_EnableDrawer);
 	instanceConfig.databaseFile = config.GetStringValue(tsom::Config::Database_Filename);
 
-	auto& instance = serverInstanceAppComponent.AddInstance(instanceConfig);
+	auto& instance = serverInstanceAppComponent.AddInstance(blockLibrary, instanceConfig);
 	auto& sessionManager = instance.AddSessionManager(serverPort);
 	sessionManager.SetDefaultHandler<tsom::InitialSessionHandler>(std::ref(instance));
 
@@ -89,27 +104,35 @@ int ServerMain(int argc, char* argv[])
 	{
 		// No save exists, create a default planet
 		auto& serverDatabase = instance.GetThreadServerDatabase();
-		serverDatabase.StorePlanet({
+
+		tsom::Database::Planet planetData;
+		planetData.uniqueId = Nz::Uuid::Generate(),
+		planetData.type = "round_cube_planet",
+		planetData.position = Nz::Vector3d(10000.0, -5000.0, 1000.0),
+		planetData.chunkCount = Nz::Vector3ui(15),
+		planetData.properties = nlohmann::json{
+			{ "BlockSize", 0.5f },
+			{ "Gravity", 9.81f },
+			{ "Atmosphere", nlohmann::json{
+				{ "Shape", "RoundCube" },
+				{ "ShapeSettings", Nz::Vector4f(60.f, 60.f, 60.f, 16.f) },
+				{ "MaxHeight", 180.f },
+				{ "ScatteringStrength", 0.5f },
+				{ "WaveLengths", Nz::Vector3f(700.0f, 530.0f, 440.0f) },
+				{ "MieHeight", 5.0f },
+				{ "DensityFalloff", 20.0f }
+			} }
+		};
+
+		Nz::UInt32 planetId = serverDatabase.CreatePlanet(std::move(planetData));
+		serverDatabase.CreatePlanetGenerator({
 			.id = 1,
-			.generatorName = "bob",
-			.type = "round_cube_planet",
-			.position = Nz::Vector3d(10000.0, -5000.0, 1000.0),
-			.chunkCount = Nz::Vector3ui(15),
+			.planetId = planetId,
+			.label = "Default",
+			.scriptName = "bob",
 			.properties = nlohmann::json{
-				{ "BlockSize", 0.5f },
-				{ "CornerRadius", 16.f },
-				{ "Gravity", 9.81f },
-				{ "Seed", 42 },
-				{ "Atmosphere", nlohmann::json {
-					{ "Shape", "RoundCube" },
-					{ "ShapeSettings", Nz::Vector4f(60.f, 60.f, 60.f, 16.f) },
-					{ "MaxHeight", 180.f },
-					{ "ScatteringStrength", 0.5f },
-					{ "WaveLengths", Nz::Vector3f(700.0f, 530.0f, 440.0f) },
-					{ "MieScattering", 0.9f },
-					{ "MieHeight", 5.0f },
-					{ "DensityFalloff", 20.0f }
-				} }
+				{ "MaxHeight", 120.0f },
+				{ "Seed", 42 }
 			}
 		});
 	}

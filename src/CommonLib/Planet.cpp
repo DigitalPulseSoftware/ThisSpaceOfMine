@@ -54,11 +54,11 @@ namespace tsom
 			OnChunkUpdated(this, chunk, NeighborChunkMask_All, previousActiveLayerMask);
 		});
 
-		chunkData.onReset.Connect(chunkData.chunk->OnReset, [this](Chunk* chunk)
+		chunkData.onReset.Connect(chunkData.chunk->OnReset, [this](Chunk* chunk, Nz::UInt32 activeLayerMask)
 		{
 			// FIXME: Nz::Signal operator() is not thread-safe!
 			std::lock_guard lock(m_chunkUpdatedSignalMutex);
-			OnChunkUpdated(this, chunk, NeighborChunkMask_All, chunk->GetActiveLayerMask());
+			OnChunkUpdated(this, chunk, NeighborChunkMask_All, activeLayerMask);
 		});
 
 		chunkData.onUpdated.Connect(chunkData.chunk->OnBlockUpdated, [this](Chunk* chunk, const Nz::Vector3ui& indices, BlockIndex /*oldBlock*/, BlockIndex newBlock, std::size_t oldLayerIndex, std::size_t newLayerIndex)
@@ -131,18 +131,6 @@ namespace tsom
 		return *it->second.chunk;
 	}
 
-	void Planet::AddChunks(const Nz::Vector3ui& chunkCount)
-	{
-		for (int chunkZ = 0; chunkZ < chunkCount.z; ++chunkZ)
-		{
-			for (int chunkY = 0; chunkY < chunkCount.y; ++chunkY)
-			{
-				for (int chunkX = 0; chunkX < chunkCount.x; ++chunkX)
-					AddChunk({ chunkX - int(chunkCount.x / 2), chunkY - int(chunkCount.y / 2), chunkZ - int(chunkCount.z / 2) });
-			}
-		}
-	}
-
 	void Planet::ClearChunks()
 	{
 		for (auto&& [chunkIndices, chunkData] : m_chunks)
@@ -166,49 +154,6 @@ namespace tsom
 	{
 		for (auto&& [chunkIndices, chunkData] : m_chunks)
 			callback(chunkIndices, *chunkData.chunk);
-	}
-
-	void Planet::GenerateChunk(Chunk& chunk, const Nz::Vector3ui& chunkCount, std::string_view scriptName, const std::unordered_map<std::string, EntityProperty>& properties)
-	{
-		ChunkIndices chunkIndices = chunk.GetIndices();
-
-		bool created;
-		ChunkGenerator& chunkGenerator = m_chunkGenerators.GetOrCreate(created, m_app);
-		if (created)
-		{
-			if (!chunkGenerator.Load(scriptName))
-				return;
-		}
-
-		auto result = chunkGenerator.Generate(chunk, chunkCount, properties);
-		if (!result)
-		{
-			spdlog::error("Chunk generator failed for {};{};{}: {}", chunkIndices.x, chunkIndices.y, chunkIndices.z, result.GetError());
-			return;
-		}
-
-		std::vector<BlockIndex> blocks = std::move(result).GetValue();
-
-		ChunkWriteLock lock(&chunk);
-		chunk.Reset([&](BlockIndex* blockIndices)
-		{
-			std::memcpy(blockIndices, blocks.data(), blocks.size() * sizeof(BlockIndex));
-		});
-	}
-
-	void Planet::GenerateChunks(Nz::TaskScheduler& taskScheduler, const Nz::Vector3ui& chunkCount, std::string_view scriptName, const std::unordered_map<std::string, EntityProperty>& properties)
-	{
-		m_chunkGenerators.Clear();
-		ForEachChunk([&](const ChunkIndices& chunkIndices, Chunk& chunk)
-		{
-			if (chunk.HasContent())
-				return;
-
-			taskScheduler.AddTask([=, this, &chunk, props = properties]
-			{
-				GenerateChunk(chunk, chunkCount, scriptName, props);
-			});
-		});
 	}
 
 	void Planet::GeneratePlatform(Direction upDirection, const BlockIndices& platformCenter)

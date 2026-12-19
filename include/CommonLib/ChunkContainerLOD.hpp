@@ -55,7 +55,7 @@ namespace tsom
 			void OnParentChunkBlockUpdated(Chunk* parentChunk, const Nz::Vector3ui& indices, BlockIndex oldBlock, BlockIndex newBlock, std::size_t prevLayerIndex, std::size_t newLayerIndex);
 			void OnParentChunkCleared(Chunk* parentChunk, Nz::UInt32 previousActiveLayerMask);
 			void OnParentChunkRemove(Chunk* parentChunk);
-			void OnParentChunkReset(Chunk* parentChunk);
+			void OnParentChunkReset(Chunk* parentChunk, Nz::UInt32 activeLayerMask);
 			void RebuildChunkLOD(Chunk& chunkLOD);
 
 			static inline ChunkIndices ToLODChunkIndices(const ChunkIndices& parentChunkIndices);

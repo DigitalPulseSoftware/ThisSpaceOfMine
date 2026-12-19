@@ -4,7 +4,7 @@
 
 #include <CommonLib/Asteroid.hpp>
 #include <CommonLib/BlockLibrary.hpp>
-#include <CommonLib/ChunkLock.hpp>
+#include <CommonLib/ChunkGenerator.hpp>
 #include <CommonLib/SurfaceNetsChunk.hpp>
 #include <CommonLib/Scripting/ScriptingContext.hpp>
 #include <Nazara/Core/ApplicationBase.hpp>
@@ -48,11 +48,11 @@ namespace tsom
 			OnChunkUpdated(this, chunk, NeighborChunkMask_All, previousActiveLayerMask);
 		});
 
-		chunkData.onReset.Connect(chunkData.chunk->OnReset, [this](Chunk* chunk)
+		chunkData.onReset.Connect(chunkData.chunk->OnReset, [this](Chunk* chunk, Nz::UInt32 activeLayerMask)
 		{
 			// FIXME: Nz::Signal operator() is not thread-safe!
 			std::lock_guard lock(m_chunkUpdatedSignalMutex);
-			OnChunkUpdated(this, chunk, NeighborChunkMask_All, chunk->GetActiveLayerMask());
+			OnChunkUpdated(this, chunk, NeighborChunkMask_All, activeLayerMask);
 		});
 
 		chunkData.onUpdated.Connect(chunkData.chunk->OnBlockUpdated, [this](Chunk* chunk, const Nz::Vector3ui& indices, BlockIndex /*oldBlock*/, BlockIndex newBlock, std::size_t oldLayerIndex, std::size_t newLayerIndex)
@@ -162,10 +162,8 @@ namespace tsom
 			callback(chunkIndices, *chunkData.chunk);
 	}
 
-	void Asteroid::GenerateChunks()
+	void Asteroid::GenerateChunks(const ChunkProcessor& processor)
 	{
-		constexpr std::string_view scriptName = "asteroid";
-
 		std::unordered_map<std::string, EntityProperty> generatorProperties;
 		generatorProperties["Radius"] = EntityPropertySingleValue<EntityPropertyType::Float>(m_radius);
 		generatorProperties["Seed"] = EntityPropertySingleValue<EntityPropertyType::Integer>(m_seed);
@@ -177,17 +175,10 @@ namespace tsom
 
 		auto& taskScheduler = m_app.GetComponent<Nz::TaskSchedulerAppComponent>();
 
-		m_chunkGenerators.Clear();
-		ForEachChunk([&](const ChunkIndices& /*chunkIndices*/, Chunk& chunk)
-		{
-			if (chunk.HasContent())
-				return;
+		auto generator = std::make_shared<ChunkGenerator>();
+		generator->AddPass(processor.shared_from_this(), std::move(generatorProperties));
 
-			taskScheduler.AddTask([=, this, asteroidPtr = shared_from_this(), chunkPtr = chunk.shared_from_this(), props = generatorProperties]
-			{
-				GenerateChunk(*chunkPtr, chunkCount, scriptName, props);
-			});
-		});
+		generator->GenerateAsync(taskScheduler, *this, true);
 	}
 
 	void Asteroid::RemoveChunk(const ChunkIndices& indices)
@@ -201,33 +192,5 @@ namespace tsom
 			OnChunkLayerRemove(this, chunk, layerIndex);
 
 		m_chunks.erase(it);
-	}
-
-	void Asteroid::GenerateChunk(Chunk& chunk, const Nz::Vector3ui& chunkCount, std::string_view scriptName, const std::unordered_map<std::string, EntityProperty>& properties)
-	{
-		ChunkIndices chunkIndices = chunk.GetIndices();
-
-		bool created;
-		ChunkGenerator& chunkGenerator = m_chunkGenerators.GetOrCreate(created, m_app);
-		if (created)
-		{
-			if (!chunkGenerator.Load(scriptName))
-				return;
-		}
-
-		auto result = chunkGenerator.Generate(chunk, chunkCount, properties);
-		if (!result)
-		{
-			spdlog::error("Chunk generator failed for {};{};{}: {}", chunkIndices.x, chunkIndices.y, chunkIndices.z, result.GetError());
-			return;
-		}
-
-		std::vector<BlockIndex> blocks = std::move(result).GetValue();
-
-		ChunkWriteLock lock(&chunk);
-		chunk.Reset([&](BlockIndex* blockIndices)
-		{
-			std::memcpy(blockIndices, blocks.data(), blocks.size() * sizeof(BlockIndex));
-		});
 	}
 }

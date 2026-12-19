@@ -3,89 +3,197 @@
 // For conditions of distribution and use, see copyright notice in LICENSE
 
 #include <CommonLib/ChunkGenerator.hpp>
-#include <CommonLib/BlockLibrary.hpp>
 #include <CommonLib/Chunk.hpp>
 #include <CommonLib/ChunkContainer.hpp>
-#include <CommonLib/Scripting/BaseScriptingLibrary.hpp>
-#include <CommonLib/Scripting/ChunkScriptingLibrary.hpp>
-#include <CommonLib/Scripting/MathScriptingLibrary.hpp>
-#include <CommonLib/Scripting/ScriptingProperties.hpp>
-#include <CommonLib/Scripting/ScriptingUtils.hpp>
+#include <CommonLib/ChunkProcessor.hpp>
+#include <Nazara/Core/TaskScheduler.hpp>
 #include <spdlog/spdlog.h>
+#include <atomic>
 
 namespace tsom
 {
-	ChunkGenerator::ChunkGenerator(Nz::ApplicationBase& app) :
-	m_scriptingContext(app),
-	m_app(app)
+	struct ChunkGenerator::PassOrchestrator : public ChunkGenerator::ProgressMonitor, public std::enable_shared_from_this<PassOrchestrator>
 	{
-		m_scriptingContext.RegisterLibrary<BaseScriptingLibrary>();
-		m_scriptingContext.RegisterLibrary<MathScriptingLibrary>();
-		m_scriptingContext.RegisterLibrary<ChunkScriptingLibrary>();
-
-		m_scriptingContext.LoadDirectory("scripts/libraries");
-	}
-
-	ChunkGenerator::~ChunkGenerator()
-	{
-		m_generationFunction = sol::lua_nil;
-	}
-
-	Nz::Result<std::vector<BlockIndex>, std::string> ChunkGenerator::Generate(Chunk& chunk, const Nz::Vector3ui& chunkCount, const std::unordered_map<std::string, EntityProperty>& properties) const
-	{
-		sol::state_view state = m_scriptingContext.GetState();
-
-		sol::table propertyTable = state.create_table(0, int(properties.size()));
-		for (const auto& [propertyName, propertyValue] : properties)
-			propertyTable[propertyName] = TranslatePropertyToLua(state, propertyValue);
-
-		auto result = m_generationFunction(chunk, chunkCount, propertyTable);
-		if (!result.valid())
+		PassOrchestrator(Nz::TaskScheduler& taskScheduler) :
+		curentPassIndex(0),
+		remainingChunks(0),
+		taskScheduler(taskScheduler)
 		{
-			sol::error err = result;
-			return Nz::Err(err.what());
 		}
 
-		ChunkIndices chunkIndices = chunk.GetIndices();
-
-		sol::object resultObject = result;
-		if (!resultObject.is<sol::table>())
-			return Nz::Err(fmt::format("result is not a table (got {})", sol::type_name(state, resultObject.get_type())));
-
-		std::size_t blockCount = chunk.GetBlockCount();
-
-		sol::table blockTable = result;
-
-		std::size_t contentSize = blockTable.size();
-		if (contentSize != blockCount)
-			spdlog::error("Chunk generator returned a table containing {} entries, {} expected", contentSize, blockCount);
-
-		auto& blockLibrary = chunk.GetContainer().GetBlockLibrary();
-
-		std::vector<BlockIndex> blocks(blockCount, EmptyBlockIndex);
-		std::size_t maxEntries = std::min<std::size_t>(blockCount, contentSize);
-		for (std::size_t i = 0; i < maxEntries; ++i)
+		PassOrchestrator(Nz::TaskScheduler& taskScheduler, std::span<Chunk*> chunkList) :
+		PassOrchestrator(taskScheduler)
 		{
-			BlockIndex blockIndex = blockTable[i + 1].get<BlockIndex>();
-			if (!blockLibrary.IsValidBlock(blockIndex))
+			for (Chunk* chunk : chunkList)
+				chunks.push_back(chunk->shared_from_this());
+		}
+
+		PassOrchestrator(Nz::TaskScheduler& taskScheduler, ChunkContainer& container, bool overwriteChunks) :
+		PassOrchestrator(taskScheduler)
+		{
+			if (overwriteChunks)
 			{
-				spdlog::error("Chunk generator table #{} contained invalid block index \"{}\"", i, blockIndex);
-				blockIndex = EmptyBlockIndex;
+				container.ForEachChunk([this](const ChunkIndices& /*chunkIndices*/, Chunk& chunk)
+				{
+					chunks.push_back(chunk.shared_from_this());
+				});
+			}
+			else
+			{
+				container.ForEachChunk([this](const ChunkIndices& /*chunkIndices*/, Chunk& chunk)
+				{
+					if (!chunk.HasContent())
+						chunks.push_back(chunk.shared_from_this());
+				});
+			}
+		}
+
+		void Cancel() override
+		{
+			cancelled.test_and_set();
+		}
+
+		float GetGlobalProgress() const override
+		{
+			if (chunks.empty() || passes.empty()) //< avoid a division by zero
+				return 1.0f;
+
+			return float(chunks.size() * curentPassIndex.load(std::memory_order::relaxed) +
+			             chunks.size() - remainingChunks.load(std::memory_order::relaxed)
+			       ) / (chunks.size() * passes.size());
+		}
+
+		bool IsFinished() const override
+		{
+			return cancelled.test() || curentPassIndex >= passes.size();
+		}
+
+		void StartPass()
+		{
+			// Handle the case where no chunk has been passed and we have nothing to do
+			if (chunks.empty() || passes.empty())
+			{
+				curentPassIndex = passes.size();
+				return;
 			}
 
-			blocks[i] = blockIndex;
+			unsigned int passIndex = curentPassIndex;
+
+			remainingChunks = chunks.size();
+			for (const auto& chunkPtr : chunks)
+			{
+				// Avoid capturing each chunk/pass shared_ptr, capture the orchestrator instead
+				taskScheduler.AddTask([passIndex, orchestrator = shared_from_this(), chunk = chunkPtr.get()]
+				{
+					if (orchestrator->cancelled.test())
+						return;
+
+					const auto& passPtr = orchestrator->passes[passIndex];
+					auto result = passPtr->processor->Process(*chunk, passPtr->properties);
+					if (!result)
+					{
+						ChunkIndices chunkIndices = chunk->GetIndices();
+						spdlog::error("Chunk processor failed for {};{};{}: {}", chunkIndices.x, chunkIndices.y, chunkIndices.z, result.GetError());
+					}
+
+					unsigned int remainingChunkCount = --orchestrator->remainingChunks;
+					if (remainingChunkCount == 0)
+					{
+						if (++orchestrator->curentPassIndex < orchestrator->passes.size())
+							orchestrator->StartPass();
+					}
+				});
+			}
 		}
 
-		return Nz::Ok(std::move(blocks));
+		std::atomic_flag cancelled;
+		std::atomic_uint curentPassIndex;
+		std::atomic_uint remainingChunks;
+		std::vector<std::shared_ptr<const Pass>> passes;
+		std::vector<std::shared_ptr<Chunk>> chunks;
+		Nz::TaskScheduler& taskScheduler;
+	};
+
+	void ChunkGenerator::AddPass(std::shared_ptr<const ChunkProcessor> processor, std::unordered_map<std::string, EntityProperty> properties)
+	{
+		auto passPtr = std::make_shared<Pass>();
+		passPtr->processor = std::move(processor);
+		passPtr->properties = std::move(properties);
+
+		m_passes.emplace_back(std::move(passPtr));
 	}
 
-	Nz::Result<void, std::string> ChunkGenerator::Load(std::string_view scriptName)
+	void ChunkGenerator::Generate(ChunkContainer& container, bool overwriteChunks) const
 	{
-		NAZARA_TRY_VALUE(sol::table generatorTable, m_scriptingContext.LoadFile(fmt::format("scripts/planets/{}.lua", scriptName)));
+		std::vector<Chunk*> chunks;
+		if (overwriteChunks)
+		{
+			container.ForEachChunk([&](const ChunkIndices& /*chunkIndices*/, Chunk& chunk)
+			{
+				chunks.push_back(&chunk);
+			});
+		}
+		else
+		{
+			container.ForEachChunk([&](const ChunkIndices& /*chunkIndices*/, Chunk& chunk)
+			{
+				if (!chunk.HasContent())
+					chunks.push_back(&chunk);
+			});
+		}
 
-		m_planetType = generatorTable["PlanetType"];
-		m_generationFunction = generatorTable["Generator"];
+		return Generate(std::span(chunks));
+	}
 
-		return Nz::Ok();
+	void ChunkGenerator::Generate(Chunk* chunk) const
+	{
+		for (const auto& passPtr : m_passes)
+		{
+			auto result = passPtr->processor->Process(*chunk, passPtr->properties);
+			if (!result)
+			{
+				ChunkIndices chunkIndices = chunk->GetIndices();
+				spdlog::error("Chunk processor failed for {};{};{}: {}", chunkIndices.x, chunkIndices.y, chunkIndices.z, result.GetError());
+			}
+		}
+	}
+
+	void ChunkGenerator::Generate(std::span<Chunk*> chunks) const
+	{
+		for (Chunk* chunk : chunks)
+			Generate(chunk);
+	}
+
+	auto ChunkGenerator::GenerateAsync(Nz::TaskScheduler& taskScheduler, ChunkContainer& container, bool overwriteChunks) const -> std::shared_ptr<ProgressMonitor>
+	{
+		auto executionOrchestrator = std::make_shared<PassOrchestrator>(taskScheduler, container, overwriteChunks);
+		for (const auto& passPtr : m_passes)
+			executionOrchestrator->passes.emplace_back(passPtr);
+
+		executionOrchestrator->StartPass();
+
+		return executionOrchestrator;
+	}
+
+	auto ChunkGenerator::GenerateAsync(Nz::TaskScheduler& taskScheduler, Chunk* chunk) const -> std::shared_ptr<ProgressMonitor>
+	{
+		auto executionOrchestrator = std::make_shared<PassOrchestrator>(taskScheduler, std::span(&chunk, 1));
+		for (const auto& passPtr : m_passes)
+			executionOrchestrator->passes.emplace_back(passPtr);
+
+		executionOrchestrator->StartPass();
+
+		return executionOrchestrator;
+	}
+
+	auto ChunkGenerator::GenerateAsync(Nz::TaskScheduler& taskScheduler, std::span<Chunk*> chunks) const -> std::shared_ptr<ProgressMonitor>
+	{
+		auto executionOrchestrator = std::make_shared<PassOrchestrator>(taskScheduler, chunks);
+		for (const auto& passPtr : m_passes)
+			executionOrchestrator->passes.emplace_back(passPtr);
+
+		executionOrchestrator->StartPass();
+
+		return executionOrchestrator;
 	}
 }

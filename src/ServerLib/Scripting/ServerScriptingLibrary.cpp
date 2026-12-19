@@ -361,7 +361,6 @@ namespace tsom
 
 				Database::Planet planet;
 				planet.chunkCount = table["chunkCount"];
-				planet.generatorName = generatorName;
 				planet.type = type;
 
 				/*

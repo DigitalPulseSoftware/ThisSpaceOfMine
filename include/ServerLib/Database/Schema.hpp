@@ -22,14 +22,19 @@ namespace tsom::Database
 		nlohmann::json value;
 	};
 
-	struct Planet
+	struct PlanetPartial
 	{
-		Nz::UInt32 id;
-		std::string_view generatorName;
-		std::string_view type = "round_cube";
+		Nz::Uuid uniqueId; //< part of the partial only because it was added later and may need to be filled
+		std::string name;
+		std::string type = "round_cube_planet";
 		Nz::Vector3d position = Nz::Vector3d::Zero();
 		Nz::Vector3ui32 chunkCount;
 		nlohmann::json properties = nlohmann::json::object();
+	};
+
+	struct Planet : PlanetPartial
+	{
+		Nz::UInt32 id;
 	};
 
 	struct PlanetChunk
@@ -39,6 +44,15 @@ namespace tsom::Database
 		Nz::UInt32 version;
 		std::span<const Nz::UInt8> chunkData;
 		bool cacheState;
+	};
+
+	struct PlanetGenerator
+	{
+		Nz::UInt32 id;
+		Nz::UInt32 planetId;
+		std::string label;
+		std::string scriptName;
+		nlohmann::json properties = nlohmann::json::object();
 	};
 
 	struct PlanetEntityPartial
@@ -55,17 +69,7 @@ namespace tsom::Database
 		Nz::UInt32 id;
 		Nz::Uuid uniqueId;
 		Nz::UInt32 planetId;
-		std::string_view className;
-	};
-
-	struct PlanetGeneratorCache
-	{
-		std::string generatorName;
-		std::string generatorHash;
-		Nz::UInt32 seed;
-		Nz::Vector3i32 chunkIndices;
-		Nz::UInt32 chunkDataVersion;
-		std::span<const Nz::UInt8> chunkData;
+		std::string className;
 	};
 }
 

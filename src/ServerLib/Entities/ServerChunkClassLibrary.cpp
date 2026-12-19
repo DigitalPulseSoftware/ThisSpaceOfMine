@@ -5,14 +5,18 @@
 #include <ServerLib/Entities/ServerChunkClassLibrary.hpp>
 #include <CommonLib/Asteroid.hpp>
 #include <CommonLib/ChunkEntities.hpp>
+#include <ServerLib/ChunkProcessorLibraryAppComponent.hpp>
 #include <ServerLib/Components/ServerEnvironmentSwitchComponent.hpp>
+#include <Nazara/Core/ApplicationBase.hpp>
 #include <entt/entt.hpp>
 
 namespace tsom
 {
 	void ServerChunkClassLibrary::InitializeAsteroidEntity(entt::handle entity, std::shared_ptr<Asteroid>&& asteroid)
 	{
-		asteroid->GenerateChunks();
+		auto& chunkProcessorLibrary = m_app.GetComponent<ChunkProcessorLibraryAppComponent>();
+
+		asteroid->GenerateChunks(*chunkProcessorLibrary.Get("asteroid"));
 
 		entity.emplace<ServerEnvironmentSwitchComponent>();
 

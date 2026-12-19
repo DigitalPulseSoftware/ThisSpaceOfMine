@@ -7,8 +7,8 @@
 #ifndef TSOM_SERVERLIB_SERVERINSTANCE_HPP
 #define TSOM_SERVERLIB_SERVERINSTANCE_HPP
 
-#include <CommonLib/BlockLibrary.hpp>
 #include <CommonLib/ChunkEntities.hpp>
+#include <CommonLib/ChunkProcessorLibrary.hpp>
 #include <CommonLib/EntityRegistry.hpp>
 #include <CommonLib/NetworkSessionManager.hpp>
 #include <CommonLib/Scripting/ScriptingContext.hpp>
@@ -33,6 +33,7 @@ namespace Nz
 
 namespace tsom
 {
+	class BlockLibrary;
 	class ServerPlanetEnvironment;
 	class ServerShipEnvironment;
 	class ServerSpaceEnvironment;
@@ -45,7 +46,7 @@ namespace tsom
 			struct Config;
 			struct Spawnpoint;
 
-			ServerInstance(Nz::ApplicationBase& application, Config config);
+			ServerInstance(Nz::ApplicationBase& application, BlockLibrary& blockLibrary, Config config);
 			ServerInstance(const ServerInstance&) = delete;
 			ServerInstance(ServerInstance&&) = delete;
 			~ServerInstance();
@@ -125,7 +126,6 @@ namespace tsom
 			void OnNetworkTick();
 			void OnSave();
 			void OnTick(Nz::Time elapsedTime);
-			void UpdateEnvironments();
 
 			struct PlayerRename
 			{
@@ -152,7 +152,8 @@ namespace tsom
 			Nz::TimerManager m_tickedTimerManager;
 			Nz::UInt16 m_tickIndex;
 			Nz::ApplicationBase& m_application;
-			BlockLibrary m_blockLibrary;
+			BlockLibrary& m_blockLibrary;
+			ChunkProcessorLibrary m_chunkProcessorLibrary;
 			Config m_config;
 			ScriptingContext m_scriptingContext;
 			EntityRegistry m_entityRegistry;

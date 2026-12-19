@@ -488,7 +488,7 @@ namespace tsom
 				m_rebuildOrderedChunkList = true;
 			});
 
-			visibleChunk.onResetSlot.Connect(visibleChunk.chunk->OnReset, [this, chunkIndex](Chunk*)
+			visibleChunk.onResetSlot.Connect(visibleChunk.chunk->OnReset, [this, chunkIndex](Chunk*, Nz::UInt32 /*activeLayerMask*/)
 			{
 				std::unique_lock lock(m_chunkBitsetsMutex);
 				m_resetChunk.UnboundedSet(chunkIndex);

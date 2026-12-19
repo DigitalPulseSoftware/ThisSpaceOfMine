@@ -5,6 +5,7 @@
 #include <ServerLib/ServerPlanetEnvironment.hpp>
 #include <CommonLib/BlockLibrary.hpp>
 #include <CommonLib/ChunkEntities.hpp>
+#include <CommonLib/ChunkGenerator.hpp>
 #include <CommonLib/ChunkLock.hpp>
 #include <CommonLib/Planet.hpp>
 #include <CommonLib/Components/ClassInstanceComponent.hpp>
@@ -12,7 +13,9 @@
 #include <CommonLib/Systems/BuoyancySystem.hpp>
 #include <CommonLib/Systems/ChunkEntitiesSystem.hpp>
 #include <CommonLib/Systems/GravityPhysicsSystem.hpp>
+#include <CommonLib/Utility/ChunkCompressor.hpp>
 #include <CommonLib/Utility/SpaceTransformations.hpp>
+#include <ServerLib/ChunkProcessorLibraryAppComponent.hpp>
 #include <ServerLib/ServerInstance.hpp>
 #include <ServerLib/ServerSpaceEnvironment.hpp>
 #include <ServerLib/Components/DatabaseComponent.hpp>
@@ -27,7 +30,6 @@
 #include <Nazara/Core/TaskSchedulerAppComponent.hpp>
 #include <Nazara/Core/Components/DisabledComponent.hpp>
 #include <Nazara/Core/Components/NodeComponent.hpp>
-#include <Nazara/Core/Hash/SHA256.hpp>
 #include <Nazara/Physics3D/Systems/Physics3DSystem.hpp>
 #include <nlohmann/json.hpp>
 
@@ -73,25 +75,12 @@ struct fmt::formatter<Nz::Flags<T>> : formatter<string_view>
 
 namespace tsom
 {
-	constexpr unsigned int s_chunkVersion = 1;
-
-	ServerPlanetEnvironment::ServerPlanetEnvironment(ServerInstance& serverInstance, std::optional<Nz::UInt32> databaseId, std::string generatorName, const Nz::Vector3d& position, const Nz::Vector3ui& chunkCount, std::string_view planetType, std::vector<EntityProperty>&& properties) :
+	ServerPlanetEnvironment::ServerPlanetEnvironment(ServerInstance& serverInstance, std::shared_ptr<const ChunkGenerator> chunkGenerator, const Nz::Vector3d& position, const Nz::Vector3ui& chunkCount, std::string_view planetType, std::vector<EntityProperty>&& properties) :
 	ServerEnvironment(serverInstance, ServerEnvironmentType::Planet, true),
-	m_databaseId(databaseId),
-	m_generatorName(std::move(generatorName)),
+	m_chunkGenerator(std::move(chunkGenerator)),
 	m_planetPosition(position),
 	m_chunkCount(chunkCount)
 	{
-		// Compute generator hash
-		auto& filesystem = serverInstance.GetApplication().GetComponent<Nz::FilesystemAppComponent>();
-		if (std::shared_ptr<Nz::Stream> generatorStream = filesystem.GetFile(fmt::format("scripts/planets/{}.lua", m_generatorName)))
-		{
-			Nz::SHA256Hasher hash;
-			hash.Begin();
-			Nz::HashAppend(hash, *generatorStream);
-			m_generatorHash = hash.End().ToHex();
-		}
-
 		m_world->GetRegistry().ctx().emplace<ServerPlanetEnvironment*>(this);
 		m_world->AddSystem<EnvironmentSwitchSystem>();
 
@@ -161,14 +150,18 @@ namespace tsom
 		m_world->AddSystem<BuoyancySystem>(*planetComponent.planet, physicsSystem.GetPhysWorld(), m_debugDrawer.get());
 		m_world->AddSystem<GravityPhysicsSystem>(*planetComponent.planet, physicsSystem);
 		m_world->AddSystem<ChunkEntitiesSystem>();
+	}
 
-		if (m_databaseId)
-		{
-			ServerDatabase& serverDatabase = m_serverInstance.GetThreadServerDatabase();
-			m_world->AddSystem<PlanetDatabaseSystem>(serverDatabase, *m_databaseId);
+	ServerPlanetEnvironment::ServerPlanetEnvironment(ServerInstance& serverInstance, Nz::UInt32 databaseId, const Nz::Vector3d& position, const Nz::Vector3ui& chunkCount, std::string_view planetType, std::vector<EntityProperty>&& properties) :
+	ServerPlanetEnvironment(serverInstance, nullptr, position, chunkCount, planetType, std::move(properties))
+	{
+		m_databaseId = databaseId;
 
-			LoadEntitiesFromDatabase();
-		}
+		ServerDatabase& serverDatabase = m_serverInstance.GetThreadServerDatabase();
+		m_world->AddSystem<PlanetDatabaseSystem>(serverDatabase, *m_databaseId);
+
+		LoadEntitiesFromDatabase(serverDatabase);
+		LoadGeneratorFromDatabase(serverDatabase);
 	}
 
 	ServerPlanetEnvironment::~ServerPlanetEnvironment()
@@ -241,6 +234,7 @@ namespace tsom
 			ServerDatabase& serverDatabase = m_serverInstance.GetThreadServerDatabase();
 			Planet& planet = GetPlanet();
 
+			std::vector<Nz::UInt8> decompressedData;
 			serverDatabase.Transaction([&](ServerDatabase& database)
 			{
 				Nz::ByteArray byteArray;
@@ -255,27 +249,13 @@ namespace tsom
 					Nz::ByteStream byteStream(&byteArray);
 					chunk->Serialize(byteStream);
 
-					Nz::UInt32 decompressedSize = Nz::SafeCaster(byteArray.GetSize());
-
-					std::optional compressedDataOpt = binaryCompressor.Compress(byteArray.GetBuffer(), byteArray.GetSize());
-					if NAZARA_UNLIKELY(!compressedDataOpt)
-						throw std::runtime_error("chunk compression failed");
-
-					std::span<Nz::UInt8>& compressedData = *compressedDataOpt;
-
-					// Reuse byteArray
-					byteArray.Clear();
-					byteArray.Resize(sizeof(Nz::UInt32) + compressedData.size());
-
-					decompressedSize = Nz::HostToLittleEndian(decompressedSize);
-					std::memcpy(&byteArray[0], &decompressedSize, sizeof(decompressedSize));
-					std::memcpy(&byteArray[sizeof(decompressedSize)], &compressedData[0], compressedData.size());
+					Nz::UInt32 version = ChunkCompressor::Compress(std::span(byteArray.GetBuffer(), byteArray.GetSize()), decompressedData);
 
 					serverDatabase.StorePlanetChunk(Database::PlanetChunk{
 						.planetId = *m_databaseId,
 						.position = chunkIndices,
-						.version = s_chunkVersion,
-						.chunkData = std::span(byteArray.GetBuffer(), byteArray.GetSize()),
+						.version = version,
+						.chunkData = std::span(decompressedData.data(), decompressedData.size()),
 						.cacheState = !chunk->HasFlags(ChunkFlag::PlayerModified)
 					});
 
@@ -327,10 +307,10 @@ namespace tsom
 				chunk = &GetPlanet().AddChunk(indices);
 
 			auto& taskScheduler = m_serverInstance.GetApplication().GetComponent<Nz::TaskSchedulerAppComponent>();
-			bool enableChunkCache = m_serverInstance.GetConfig().enableChunkCache;
+			bool enableChunkCache = m_serverInstance.GetConfig().enableChunkCache && m_chunkGenerator;
 
 			m_chunkLoadingData->chunkLoadingCount++;
-			taskScheduler.AddTask([chunk, enableChunkCache, serverInstance = &m_serverInstance, databaseId = m_databaseId, chunkLoadingData = m_chunkLoadingData, chunkCount = m_chunkCount, generatorName = m_generatorName, generatorHash = m_generatorHash, properties = m_planetProperties]
+			taskScheduler.AddTask([chunk, enableChunkCache, serverInstance = &m_serverInstance, databaseId = m_databaseId, chunkLoadingData = m_chunkLoadingData, chunkCount = m_chunkCount, properties = m_planetProperties, chunkGenerator = m_chunkGenerator]
 			{
 				ServerDatabase& serverDatabase = serverInstance->GetThreadServerDatabase();
 				BinaryCompressor& binaryCompressor = BinaryCompressor::GetThreadCompressor();
@@ -342,21 +322,8 @@ namespace tsom
 				{
 					chunkFound = serverDatabase.GetPlanetChunk(*databaseId, chunkIndices, [&](Database::PlanetChunk&& planetChunk)
 					{
-						if (planetChunk.version != s_chunkVersion)
-							throw std::runtime_error(fmt::format("unhandled version {}", planetChunk.version));
-
-						// Chunk data has decompressedSize first
-						Nz::UInt32 decompressedSize;
-						std::memcpy(&decompressedSize, &planetChunk.chunkData[0], sizeof(decompressedSize));
-						decompressedSize = Nz::LittleEndianToHost(decompressedSize);
-
-						std::vector<Nz::UInt8> decompressedData(decompressedSize);
-						std::optional compressedDataOpt = binaryCompressor.Decompress(planetChunk.chunkData.data() + sizeof(decompressedSize), planetChunk.chunkData.size() - sizeof(decompressedSize), decompressedData.data(), decompressedData.size());
-						if (!compressedDataOpt)
-							throw std::runtime_error("chunk decompression failed");
-
-						if (*compressedDataOpt != decompressedSize)
-							throw std::runtime_error("chunk decompression failed (corrupt size)");
+						std::vector<Nz::UInt8> decompressedData;
+						ChunkCompressor::Decompress(planetChunk.version, planetChunk.chunkData, decompressedData);
 
 						Nz::ByteStream byteStream(decompressedData.data(), decompressedData.size());
 
@@ -367,8 +334,8 @@ namespace tsom
 					});
 				}
 
-				if (!chunkFound)
-					chunkLoadingData->planet->GenerateChunk(*chunk, chunkCount, generatorName, properties);
+				if (!chunkFound && chunkGenerator)
+					chunkGenerator->Generate(chunk);
 
 				DirectionMask visibilityMask = chunk->GetVisibilityMask();
 
@@ -436,26 +403,12 @@ namespace tsom
 
 		ServerDatabase& serverDatabase = m_serverInstance.GetThreadServerDatabase();
 
-		BinaryCompressor& binaryCompressor = BinaryCompressor::GetThreadCompressor();
 		Planet& planet = GetPlanet();
 
+		std::vector<Nz::UInt8> decompressedData;
 		serverDatabase.GetAllPlanetChunks(*m_databaseId, [&](Database::PlanetChunk&& planetChunk)
 		{
-			if (planetChunk.version != s_chunkVersion)
-				throw std::runtime_error(fmt::format("unhandled version {}", planetChunk.version));
-
-			// Chunk data has decompressedSize first
-			Nz::UInt32 decompressedSize;
-			std::memcpy(&decompressedSize, &planetChunk.chunkData[0], sizeof(decompressedSize));
-			decompressedSize = Nz::LittleEndianToHost(decompressedSize);
-
-			std::vector<Nz::UInt8> decompressedData(decompressedSize);
-			std::optional compressedDataOpt = binaryCompressor.Decompress(planetChunk.chunkData.data() + sizeof(decompressedSize), planetChunk.chunkData.size() - sizeof(decompressedSize), decompressedData.data(), decompressedData.size());
-			if (!compressedDataOpt)
-				throw std::runtime_error("chunk decompression failed");
-
-			if (*compressedDataOpt != decompressedSize)
-				throw std::runtime_error("chunk decompression failed (corrupt size)");
+			ChunkCompressor::Decompress(planetChunk.version, planetChunk.chunkData, decompressedData);
 
 			Nz::ByteStream byteStream(decompressedData.data(), decompressedData.size());
 			Chunk* chunk = planet.GetChunk(planetChunk.position);
@@ -469,7 +422,7 @@ namespace tsom
 		});
 	}
 
-	void ServerPlanetEnvironment::LoadEntitiesFromDatabase()
+	void ServerPlanetEnvironment::LoadEntitiesFromDatabase(ServerDatabase& serverDatabase)
 	{
 		struct Connection
 		{
@@ -481,7 +434,6 @@ namespace tsom
 		std::unordered_map<Nz::Uuid, entt::handle> databaseEntities;
 		std::vector<Connection> connections;
 
-		ServerDatabase& serverDatabase = m_serverInstance.GetThreadServerDatabase();
 		serverDatabase.GetAllPlanetEntities(*m_databaseId, [&](Database::PlanetEntity&& planetEntity)
 		{
 			std::shared_ptr<const EntityClass> entityClass = m_serverInstance.GetEntityRegistry().FindClass(planetEntity.className);
@@ -546,6 +498,25 @@ namespace tsom
 			auto& entityClassInstance = entity.get<ClassInstanceComponent>();
 			entityClassInstance.GetClass()->ActivateEntity(entity);
 		}
+	}
+
+	void ServerPlanetEnvironment::LoadGeneratorFromDatabase(ServerDatabase& serverDatabase)
+	{
+		auto& chunkProcessorLibrary = m_serverInstance.GetApplication().GetComponent<ChunkProcessorLibraryAppComponent>();
+
+		std::shared_ptr<ChunkGenerator> chunkGenerator = std::make_shared<ChunkGenerator>();
+		serverDatabase.GetAllPlanetGenerators(*m_databaseId, [&](Database::PlanetGenerator&& generator)
+		{
+			const ChunkProcessor* chunkProcessor = chunkProcessorLibrary.Get(generator.scriptName);
+			if (chunkProcessor)
+				chunkGenerator->AddPass(chunkProcessor->shared_from_this(), ChunkProcessor::PropertiesFromJson(chunkProcessor->GetProperties(), generator.properties));
+			else
+				spdlog::error("planet {} has unknown chunk processor {}", *m_databaseId, generator.scriptName);
+
+			return true;
+		});
+
+		m_chunkGenerator = std::move(chunkGenerator);
 	}
 
 	void ServerPlanetEnvironment::ChunkLoadingData::HandleChunkLoaded(const ChunkIndices& chunkIndices, DirectionMask visibilityMask)

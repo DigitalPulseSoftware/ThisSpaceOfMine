@@ -129,7 +129,7 @@ namespace tsom
 			NazaraSignal(OnClear, Chunk* /*emitter*/, Nz::UInt32 /*previousActiveLayerMask*/);
 			NazaraSignal(OnLayerRegistered, Chunk* /*emitter*/, std::size_t /*layerIndex*/);
 			NazaraSignal(OnLayerUnregistered, Chunk* /*emitter*/, std::size_t /*layerIndex*/);
-			NazaraSignal(OnReset, Chunk* /*emitter*/);
+			NazaraSignal(OnReset, Chunk* /*emitter*/, Nz::UInt32 /*activeLayerMask*/);
 			NazaraSignal(OnVisibilityMaskUpdated, Chunk* /*emitter*/, DirectionMask /*oldVisibilityMask*/, DirectionMask /*newVisibilityMask*/);
 
 			struct ColliderData
@@ -159,7 +159,8 @@ namespace tsom
 			};
 
 		protected:
-			void OnChunkReset();
+			void ClearContent(Nz::UInt32 previousLayerMask);
+			void OnChunkReset(Nz::UInt32 previousLayerMask);
 			inline void PrepareForContent();
 			void RebuildVisibilityMask();
 			inline void RegisterLayer(std::size_t layerIndex);

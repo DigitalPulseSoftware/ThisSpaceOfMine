@@ -9,7 +9,7 @@
 
 #include <CommonLib/Export.hpp>
 #include <CommonLib/ChunkContainer.hpp>
-#include <CommonLib/ChunkGenerator.hpp>
+#include <CommonLib/ChunkProcessor.hpp>
 #include <Nazara/Core/ThreadLocalData.hpp>
 #include <NazaraUtils/FunctionRef.hpp>
 #include <tsl/hopscotch_map.h>
@@ -40,7 +40,7 @@ namespace tsom
 			void ForEachChunk(Nz::FunctionRef<void(const ChunkIndices& chunkIndices, Chunk& chunk)> callback) override;
 			void ForEachChunk(Nz::FunctionRef<void(const ChunkIndices& chunkIndices, const Chunk& chunk)> callback) const override;
 
-			void GenerateChunks();
+			void GenerateChunks(const ChunkProcessor& processor);
 
 			inline Nz::Vector3f GetCenter() const override;
 			inline Chunk* GetChunk(const ChunkIndices& chunkIndices) override;
@@ -56,8 +56,6 @@ namespace tsom
 			static constexpr unsigned int ChunkSize = 32;
 
 		private:
-			void GenerateChunk(Chunk& chunk, const Nz::Vector3ui& chunkCount, std::string_view scriptName, const std::unordered_map<std::string, EntityProperty>& properties);
-
 			struct ChunkData
 			{
 				std::shared_ptr<Chunk> chunk;
@@ -73,7 +71,6 @@ namespace tsom
 			std::mutex m_chunkLayerRemovedSignalMutex;
 			std::mutex m_chunkUpdatedSignalMutex;
 			tsl::hopscotch_map<ChunkIndices, ChunkData> m_chunks;
-			Nz::ThreadLocalData<ChunkGenerator> m_chunkGenerators;
 			Nz::UInt32 m_seed;
 			Nz::ApplicationBase& m_app;
 			float m_radius;

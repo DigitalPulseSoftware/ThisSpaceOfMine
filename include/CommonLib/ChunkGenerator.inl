@@ -4,8 +4,4 @@
 
 namespace tsom
 {
-	inline const std::string& ChunkGenerator::GetPlanetType() const
-	{
-		return m_planetType;
-	}
 }

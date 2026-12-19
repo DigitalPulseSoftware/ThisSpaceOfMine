@@ -26,26 +26,32 @@ namespace tsom
 		public:
 			ServerDatabase(Nz::ApplicationBase& app, const std::string& filename);
 			ServerDatabase(const ServerDatabase&) = delete;
-			ServerDatabase(ServerDatabase&&) = delete;
+			ServerDatabase(ServerDatabase&&) noexcept = default;
 			~ServerDatabase() = default;
 
 			Nz::UInt32 CreatePlanet(const Database::Planet& planet);
 			Nz::UInt32 CreatePlanetEntity(const Database::PlanetEntity& planetEntity);
+			Nz::UInt32 CreatePlanetGenerator(const Database::PlanetGenerator& planetChunk);
 
+			void DeleteAllPlanetGenerators(Nz::UInt32 planetId);
+
+			void DeletePlanet(Nz::UInt32 planetId);
 			void DeletePlanetChunk(Nz::UInt32 planetId, const Nz::Vector3i32& position);
 			void DeletePlanetEntity(Nz::UInt32 planetEntityId);
+			void DeletePlanetGenerator(Nz::UInt32 planetGeneratorId);
 
 			void GetAllConfigs(Nz::FunctionRef<bool(Database::Config&& /*config*/)> callback) const;
 			void GetAllPlanets(Nz::FunctionRef<bool(Database::Planet&& /*planet*/)> callback) const;
-			void GetAllPlanetEntities(Nz::UInt32 planetEntityId, Nz::FunctionRef<bool(Database::PlanetEntity&& /*planetEntities*/)> callback) const;
 			void GetAllPlanetChunks(Nz::UInt32 planetId, Nz::FunctionRef<bool(Database::PlanetChunk&& /*planetChunk*/)> callback) const;
+			void GetAllPlanetEntities(Nz::UInt32 planetId, Nz::FunctionRef<bool(Database::PlanetEntity&& /*planetEntities*/)> callback) const;
+			void GetAllPlanetGenerators(Nz::UInt32 planetId, Nz::FunctionRef<bool(Database::PlanetGenerator&& /*planetGenerator*/)> callback) const;
 			bool GetPlanetChunk(Nz::UInt32 planetId, const Nz::Vector3i32& chunkIndices, Nz::FunctionRef<void(Database::PlanetChunk&& /*planetChunk*/)> callback) const;
 
-			void StorePlanet(const Database::Planet& planetChunk);
 			void StorePlanetChunk(const Database::PlanetChunk& planetChunk);
 
-			void Transaction(Nz::FunctionRef<bool(ServerDatabase& database)> callback);
+			bool Transaction(Nz::FunctionRef<bool(ServerDatabase& database)> callback);
 
+			void UpdatePlanet(Nz::UInt32 planetId, const Database::PlanetPartial& planet);
 			void UpdatePlanetEntity(Nz::UInt32 planetEntityId, const Database::PlanetEntityPartial& planetEntity);
 
 			ServerDatabase& operator=(const ServerDatabase&) = delete;
@@ -64,8 +70,9 @@ namespace tsom
 
 				// planet
 				SQLite::Statement createPlanetQuery;
+				SQLite::Statement deletePlanetQuery;
 				SQLite::Statement getAllPlanetQuery;
-				SQLite::Statement storePlanetQuery;
+				SQLite::Statement partialUpdatePlanetQuery;
 
 				// planet chunks
 				SQLite::Statement deletePlanetChunkQuery;
@@ -78,6 +85,12 @@ namespace tsom
 				SQLite::Statement deletePlanetEntityQuery;
 				SQLite::Statement getAllPlanetEntitiesQuery;
 				SQLite::Statement partialUpdatePlanetEntityQuery;
+
+				// planet generators
+				SQLite::Statement createPlanetGeneratorQuery;
+				SQLite::Statement deleteAllPlanetGeneratorsQuery;
+				SQLite::Statement deletePlanetGeneratorQuery;
+				SQLite::Statement getAllPlanetGeneratorsQuery;
 			};
 
 			SQLite::Database m_database;

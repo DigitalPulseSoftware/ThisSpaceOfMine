@@ -26,6 +26,7 @@ namespace tsom
 			virtual ~ChunkContainer();
 
 			virtual Chunk& AddChunk(const ChunkIndices& indices, const Nz::FunctionRef<void(BlockIndex* blocks)>& initCallback = nullptr) = 0;
+			void AddChunks(const Nz::Vector3ui& chunkCount);
 
 			virtual void ClearChunks() = 0;
 

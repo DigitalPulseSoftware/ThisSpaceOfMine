@@ -15,9 +15,10 @@ namespace tsom
 {
 	ServerDatabase::PreparedStatements::PreparedStatements(SQLite::Database& database) :
 	getAllConfigQuery(database, "SELECT name, value FROM configs"),
-	createPlanetQuery(database, "INSERT INTO planets(generator, chunk_count_x, chunk_count_y, chunk_count_z, type, properties, position_x, position_y, position_z) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id"),
-	getAllPlanetQuery(database, "SELECT id, generator, chunk_count_x, chunk_count_y, chunk_count_z, type, properties, position_x, position_y, position_z FROM planets"),
-	storePlanetQuery(database, "REPLACE INTO planets(id, generator, chunk_count_x, chunk_count_y, chunk_count_z, type, properties, position_x, position_y, position_z) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"),
+	createPlanetQuery(database, "INSERT INTO planets(unique_id, name, chunk_count_x, chunk_count_y, chunk_count_z, type, properties, position_x, position_y, position_z) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id"),
+	deletePlanetQuery(database, "DELETE FROM planets WHERE id = ?"),
+	getAllPlanetQuery(database, "SELECT id, unique_id, name, chunk_count_x, chunk_count_y, chunk_count_z, type, properties, position_x, position_y, position_z FROM planets"),
+	partialUpdatePlanetQuery(database, "UPDATE planets SET unique_id = ?, name = ?, chunk_count_x = ?, chunk_count_y = ?, chunk_count_z = ?, type = ?, properties = ?, position_x = ?, position_y = ?, position_z = ? WHERE id = ?"),
 	deletePlanetChunkQuery(database, "DELETE FROM planet_chunks WHERE planet_id = ? AND position_x = ? AND position_y = ? AND position_z = ?"),
 	getAllPlanetChunksQuery(database, "SELECT position_x, position_y, position_z, version, chunk_data, cache_state FROM planet_chunks WHERE planet_id = ?"),
 	getPlanetChunkQuery(database, "SELECT version, chunk_data, cache_state FROM planet_chunks WHERE planet_id = ? AND position_x = ? AND position_y = ? AND position_z = ?"),
@@ -25,7 +26,11 @@ namespace tsom
 	createPlanetEntityQuery(database, "INSERT INTO planet_entities(unique_id, planet_id, class_name, class_version, position_x, position_y, position_z, rotation_x, rotation_y, rotation_z, rotation_w, properties, connections, last_update) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime()) RETURNING id"),
 	deletePlanetEntityQuery(database, "DELETE FROM planet_entities WHERE id = ?"),
 	getAllPlanetEntitiesQuery(database, "SELECT id, unique_id, class_name, class_version, position_x, position_y, position_z, rotation_x, rotation_y, rotation_z, rotation_w, properties, connections FROM planet_entities WHERE planet_id = ?"),
-	partialUpdatePlanetEntityQuery(database, "UPDATE planet_entities SET class_version = ?, position_x = ?, position_y = ?, position_z = ?, rotation_x = ?, rotation_y = ?, rotation_z = ?, rotation_w = ?, properties = ?, connections = ?, last_update = datetime() WHERE id = ?")
+	partialUpdatePlanetEntityQuery(database, "UPDATE planet_entities SET class_version = ?, position_x = ?, position_y = ?, position_z = ?, rotation_x = ?, rotation_y = ?, rotation_z = ?, rotation_w = ?, properties = ?, connections = ?, last_update = datetime() WHERE id = ?"),
+	createPlanetGeneratorQuery(database, "INSERT INTO planet_generators(planet_id, label, script_name, properties) VALUES (?, ?, ?, ?) RETURNING id"),
+	deleteAllPlanetGeneratorsQuery(database, "DELETE FROM planet_generators WHERE planet_id = ?"),
+	deletePlanetGeneratorQuery(database, "DELETE FROM planet_generators WHERE id = ?"),
+	getAllPlanetGeneratorsQuery(database, "SELECT id, label, script_name, properties FROM planet_generators WHERE planet_id = ?")
 	{
 	}
 
@@ -42,8 +47,10 @@ namespace tsom
 		NAZARA_DEFER({ m_preparedStatements->createPlanetQuery.reset(); });
 
 		std::string propertiesStr = planet.properties.dump();
+		std::string uuidStr = !planet.uniqueId.IsNull() ? planet.uniqueId.ToString() : "";
 
-		m_preparedStatements->createPlanetQuery.bindNoCopy(1, planet.generatorName.data());
+		m_preparedStatements->createPlanetQuery.bindNoCopy(1, uuidStr.data());
+		m_preparedStatements->createPlanetQuery.bindNoCopy(2, planet.name.data());
 		m_preparedStatements->createPlanetQuery.bind(3, planet.chunkCount.x);
 		m_preparedStatements->createPlanetQuery.bind(4, planet.chunkCount.y);
 		m_preparedStatements->createPlanetQuery.bind(5, planet.chunkCount.z);
@@ -88,6 +95,38 @@ namespace tsom
 		return m_preparedStatements->createPlanetEntityQuery.getColumn(0);
 	}
 
+	Nz::UInt32 ServerDatabase::CreatePlanetGenerator(const Database::PlanetGenerator& planetGenerator)
+	{
+		NAZARA_DEFER({ m_preparedStatements->createPlanetGeneratorQuery.reset(); });
+
+		m_preparedStatements->createPlanetGeneratorQuery.bind(1, planetGenerator.planetId);
+		m_preparedStatements->createPlanetGeneratorQuery.bindNoCopy(2, planetGenerator.label.data());
+		m_preparedStatements->createPlanetGeneratorQuery.bindNoCopy(3, planetGenerator.scriptName.data());
+		m_preparedStatements->createPlanetGeneratorQuery.bind(4, planetGenerator.properties.dump());
+
+		m_preparedStatements->createPlanetGeneratorQuery.executeStep();
+
+		return m_preparedStatements->createPlanetGeneratorQuery.getColumn(0);
+	}
+
+	void ServerDatabase::DeleteAllPlanetGenerators(Nz::UInt32 planetId)
+	{
+		NAZARA_DEFER({ m_preparedStatements->deleteAllPlanetGeneratorsQuery.reset(); });
+
+		m_preparedStatements->deleteAllPlanetGeneratorsQuery.bind(1, planetId);
+
+		m_preparedStatements->deleteAllPlanetGeneratorsQuery.exec();
+	}
+
+	void ServerDatabase::DeletePlanet(Nz::UInt32 planetId)
+	{
+		NAZARA_DEFER({ m_preparedStatements->deletePlanetQuery.reset(); });
+
+		m_preparedStatements->deletePlanetQuery.bind(1, planetId);
+
+		m_preparedStatements->deletePlanetQuery.exec();
+	}
+
 	void ServerDatabase::DeletePlanetChunk(Nz::UInt32 planetId, const Nz::Vector3i32& position)
 	{
 		NAZARA_DEFER({ m_preparedStatements->deletePlanetChunkQuery.reset(); });
@@ -107,6 +146,15 @@ namespace tsom
 		m_preparedStatements->deletePlanetEntityQuery.bind(1, planetEntityId);
 
 		m_preparedStatements->deletePlanetEntityQuery.exec();
+	}
+
+	void ServerDatabase::DeletePlanetGenerator(Nz::UInt32 planetGeneratorId)
+	{
+		NAZARA_DEFER({ m_preparedStatements->deletePlanetGeneratorQuery.reset(); });
+
+		m_preparedStatements->deletePlanetGeneratorQuery.bind(1, planetGeneratorId);
+
+		m_preparedStatements->deletePlanetGeneratorQuery.exec();
 	}
 
 	void ServerDatabase::GetAllConfigs(Nz::FunctionRef<bool(Database::Config&& /*config*/)> callback) const
@@ -130,31 +178,33 @@ namespace tsom
 		{
 			Database::Planet planet;
 			planet.id = m_preparedStatements->getAllPlanetQuery.getColumn(0);
-			planet.generatorName = m_preparedStatements->getAllPlanetQuery.getColumn(1).getText();
-			planet.chunkCount.x = m_preparedStatements->getAllPlanetQuery.getColumn(2);
-			planet.chunkCount.y = m_preparedStatements->getAllPlanetQuery.getColumn(3);
-			planet.chunkCount.z = m_preparedStatements->getAllPlanetQuery.getColumn(4);
-			planet.type = m_preparedStatements->getAllPlanetQuery.getColumn(5).getText();
-			planet.properties = nlohmann::json::parse(m_preparedStatements->getAllPlanetQuery.getColumn(6).getText());
-			planet.position.x = m_preparedStatements->getAllPlanetQuery.getColumn(7);
-			planet.position.y = m_preparedStatements->getAllPlanetQuery.getColumn(8);
-			planet.position.z = m_preparedStatements->getAllPlanetQuery.getColumn(9);
+			std::string uuidStr = m_preparedStatements->getAllPlanetQuery.getColumn(1);
+			planet.uniqueId = !uuidStr.empty() ? Nz::Uuid::FromString(uuidStr) : Nz::Uuid();
+			planet.name = m_preparedStatements->getAllPlanetQuery.getColumn(2).getText();
+			planet.chunkCount.x = m_preparedStatements->getAllPlanetQuery.getColumn(3);
+			planet.chunkCount.y = m_preparedStatements->getAllPlanetQuery.getColumn(4);
+			planet.chunkCount.z = m_preparedStatements->getAllPlanetQuery.getColumn(5);
+			planet.type = m_preparedStatements->getAllPlanetQuery.getColumn(6).getText();
+			planet.properties = nlohmann::json::parse(m_preparedStatements->getAllPlanetQuery.getColumn(7).getText());
+			planet.position.x = m_preparedStatements->getAllPlanetQuery.getColumn(8);
+			planet.position.y = m_preparedStatements->getAllPlanetQuery.getColumn(9);
+			planet.position.z = m_preparedStatements->getAllPlanetQuery.getColumn(10);
 
 			if (!callback(std::move(planet)))
 				break;
 		}
 	}
 
-	void ServerDatabase::GetAllPlanetEntities(Nz::UInt32 planetEntityId, Nz::FunctionRef<bool(Database::PlanetEntity&& /*planetEntities*/)> callback) const
+	void ServerDatabase::GetAllPlanetEntities(Nz::UInt32 planetId, Nz::FunctionRef<bool(Database::PlanetEntity&& /*planetEntities*/)> callback) const
 	{
 		NAZARA_DEFER({ m_preparedStatements->getAllPlanetEntitiesQuery.reset(); });
 
-		m_preparedStatements->getAllPlanetEntitiesQuery.bind(1, planetEntityId);
+		m_preparedStatements->getAllPlanetEntitiesQuery.bind(1, planetId);
 
 		while (m_preparedStatements->getAllPlanetEntitiesQuery.executeStep())
 		{
 			Database::PlanetEntity planetEntity;
-			planetEntity.planetId = planetEntityId;
+			planetEntity.planetId = planetId;
 
 			planetEntity.id = m_preparedStatements->getAllPlanetEntitiesQuery.getColumn(0);
 			planetEntity.uniqueId = Nz::Uuid::FromString(m_preparedStatements->getAllPlanetEntitiesQuery.getColumn(1).getText());
@@ -171,6 +221,25 @@ namespace tsom
 			planetEntity.connections = nlohmann::json::parse(m_preparedStatements->getAllPlanetEntitiesQuery.getColumn(12).getText());
 
 			if (!callback(std::move(planetEntity)))
+				break;
+		}
+	}
+
+	void ServerDatabase::GetAllPlanetGenerators(Nz::UInt32 planetId, Nz::FunctionRef<bool(Database::PlanetGenerator&& /*planetGenerator*/)> callback) const
+	{
+		NAZARA_DEFER({ m_preparedStatements->getAllPlanetGeneratorsQuery.reset(); });
+		m_preparedStatements->getAllPlanetGeneratorsQuery.bind(1, planetId);
+
+		while (m_preparedStatements->getAllPlanetGeneratorsQuery.executeStep())
+		{
+			Database::PlanetGenerator planetGenerator;
+			planetGenerator.id = m_preparedStatements->getAllPlanetGeneratorsQuery.getColumn(0);
+			planetGenerator.planetId = planetId;
+			planetGenerator.label = m_preparedStatements->getAllPlanetGeneratorsQuery.getColumn(1).getText();
+			planetGenerator.scriptName = m_preparedStatements->getAllPlanetGeneratorsQuery.getColumn(2).getText();
+			planetGenerator.properties = nlohmann::json::parse(m_preparedStatements->getAllPlanetGeneratorsQuery.getColumn(3).getText());
+
+			if (!callback(std::move(planetGenerator)))
 				break;
 		}
 	}
@@ -319,33 +388,6 @@ namespace tsom
 		m_preparedStatements.emplace(m_database);
 	}
 
-	void ServerDatabase::StorePlanet(const Database::Planet& planet)
-	{
-		NAZARA_DEFER({ m_preparedStatements->storePlanetQuery.reset(); });
-
-		std::string propertiesStr = planet.properties.dump();
-
-		m_preparedStatements->storePlanetQuery.bind(1, planet.id);
-		m_preparedStatements->storePlanetQuery.bindNoCopy(2, planet.generatorName.data());
-		m_preparedStatements->storePlanetQuery.bind(3, planet.chunkCount.x);
-		m_preparedStatements->storePlanetQuery.bind(4, planet.chunkCount.y);
-		m_preparedStatements->storePlanetQuery.bind(5, planet.chunkCount.z);
-		m_preparedStatements->storePlanetQuery.bindNoCopy(6, planet.type.data());
-		m_preparedStatements->storePlanetQuery.bindNoCopy(7, propertiesStr.data());
-		m_preparedStatements->storePlanetQuery.bind(8, planet.position.x);
-		m_preparedStatements->storePlanetQuery.bind(9, planet.position.y);
-		m_preparedStatements->storePlanetQuery.bind(10, planet.position.z);
-
-		try
-		{
-			m_preparedStatements->storePlanetQuery.exec();
-		}
-		catch (const std::exception& e)
-		{
-			spdlog::error("store planet query failed: {}", e.what());
-		}
-	}
-
 	void ServerDatabase::StorePlanetChunk(const Database::PlanetChunk& planetChunk)
 	{
 		NAZARA_DEFER({
@@ -381,7 +423,7 @@ namespace tsom
 			spdlog::error("storePlanetChunkQuery query failed: {} (error code: {})", m_database.getErrorMsg(), resultCode);
 	}
 
-	void ServerDatabase::Transaction(Nz::FunctionRef<bool(ServerDatabase& database)> callback)
+	bool ServerDatabase::Transaction(Nz::FunctionRef<bool(ServerDatabase& database)> callback)
 	{
 		m_database.exec("BEGIN TRANSACTION");
 
@@ -401,10 +443,45 @@ namespace tsom
 			{
 				spdlog::error("failed to commit transaction: {} (error code: {})", m_database.getErrorMsg(), resultCode);
 				m_database.exec("ROLLBACK TRANSACTION");
+				return false;
 			}
+
+			return true;
 		}
 		else
+		{
 			m_database.exec("ROLLBACK TRANSACTION");
+			return false;
+		}
+	}
+
+	void ServerDatabase::UpdatePlanet(Nz::UInt32 planetId, const Database::PlanetPartial& planet)
+	{
+		NAZARA_DEFER({ m_preparedStatements->partialUpdatePlanetQuery.reset(); });
+
+		std::string propertiesStr = planet.properties.dump();
+		std::string uuidStr = !planet.uniqueId.IsNull() ? planet.uniqueId.ToString() : "";
+
+		m_preparedStatements->partialUpdatePlanetQuery.bindNoCopy(1, uuidStr.data());
+		m_preparedStatements->partialUpdatePlanetQuery.bindNoCopy(2, planet.name.data());
+		m_preparedStatements->partialUpdatePlanetQuery.bind(3, planet.chunkCount.x);
+		m_preparedStatements->partialUpdatePlanetQuery.bind(4, planet.chunkCount.y);
+		m_preparedStatements->partialUpdatePlanetQuery.bind(5, planet.chunkCount.z);
+		m_preparedStatements->partialUpdatePlanetQuery.bindNoCopy(6, planet.type.data());
+		m_preparedStatements->partialUpdatePlanetQuery.bindNoCopy(7, propertiesStr.data());
+		m_preparedStatements->partialUpdatePlanetQuery.bind(8, planet.position.x);
+		m_preparedStatements->partialUpdatePlanetQuery.bind(9, planet.position.y);
+		m_preparedStatements->partialUpdatePlanetQuery.bind(10, planet.position.z);
+		m_preparedStatements->partialUpdatePlanetQuery.bind(11, planetId);
+
+		try
+		{
+			m_preparedStatements->partialUpdatePlanetQuery.exec();
+		}
+		catch (const std::exception& e)
+		{
+			spdlog::error("update planet query failed: {}", e.what());
+		}
 	}
 
 	void ServerDatabase::UpdatePlanetEntity(Nz::UInt32 planetEntityId, const Database::PlanetEntityPartial& planetEntity)

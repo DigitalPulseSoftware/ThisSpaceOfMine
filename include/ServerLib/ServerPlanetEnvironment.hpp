@@ -24,12 +24,15 @@
 namespace tsom
 {
 	class ChunkEntities;
+	class ChunkGenerator;
 	class Planet;
+	class ServerDatabase;
 
 	class TSOM_SERVERLIB_API ServerPlanetEnvironment final : public ServerEnvironment
 	{
 		public:
-			ServerPlanetEnvironment(ServerInstance& serverInstance, std::optional<Nz::UInt32> databaseId, std::string generatorName, const Nz::Vector3d& position, const Nz::Vector3ui& chunkCount, std::string_view planetType, std::vector<EntityProperty>&& properties);
+			ServerPlanetEnvironment(ServerInstance& serverInstance, std::shared_ptr<const ChunkGenerator> chunkGenerator, const Nz::Vector3d& position, const Nz::Vector3ui& chunkCount, std::string_view planetType, std::vector<EntityProperty>&& properties);
+			ServerPlanetEnvironment(ServerInstance& serverInstance, Nz::UInt32 databaseId, const Nz::Vector3d& position, const Nz::Vector3ui& chunkCount, std::string_view planetType, std::vector<EntityProperty>&& properties);
 			ServerPlanetEnvironment(const ServerPlanetEnvironment&) = delete;
 			ServerPlanetEnvironment(ServerPlanetEnvironment&&) = delete;
 			~ServerPlanetEnvironment();
@@ -64,7 +67,8 @@ namespace tsom
 		private:
 			ServerAtmosphere* GetFallbackAtmosphereAtPosition(const Nz::Vector3f& position) override;
 			void LoadChunksFromDatabase();
-			void LoadEntitiesFromDatabase();
+			void LoadEntitiesFromDatabase(ServerDatabase& serverDatabase);
+			void LoadGeneratorFromDatabase(ServerDatabase& serverDatabase);
 			void UpdateChunkLoading();
 			void UpdateEnvironmentSwitch();
 
@@ -84,9 +88,8 @@ namespace tsom
 			ServerAtmosphere m_atmosphere;
 			std::filesystem::path m_savePath;
 			std::optional<Nz::UInt32> m_databaseId;
+			std::shared_ptr<const ChunkGenerator> m_chunkGenerator;
 			std::shared_ptr<ChunkLoadingData> m_chunkLoadingData;
-			std::string m_generatorHash;
-			std::string m_generatorName;
 			std::unordered_set<ChunkIndices /*chunkIndex*/> m_dirtyChunks;
 			std::unordered_map<std::string, EntityProperty> m_planetProperties;
 			entt::handle m_planetEntity;

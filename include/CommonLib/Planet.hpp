@@ -9,7 +9,7 @@
 
 #include <CommonLib/Export.hpp>
 #include <CommonLib/ChunkContainer.hpp>
-#include <CommonLib/ChunkGenerator.hpp>
+#include <CommonLib/ChunkProcessor.hpp>
 #include <CommonLib/Direction.hpp>
 #include <CommonLib/GravityController.hpp>
 #include <CommonLib/Scripting/ScriptingContext.hpp>
@@ -36,15 +36,12 @@ namespace tsom
 			~Planet() = default;
 
 			Chunk& AddChunk(const ChunkIndices& indices, const Nz::FunctionRef<void(BlockIndex* blocks)>& initCallback = nullptr) override;
-			void AddChunks(const Nz::Vector3ui& chunkCount);
 
 			void ClearChunks() override;
 
 			void ForEachChunk(Nz::FunctionRef<void(const ChunkIndices& chunkIndices, Chunk& chunk)> callback) override;
 			void ForEachChunk(Nz::FunctionRef<void(const ChunkIndices& chunkIndices, const Chunk& chunk)> callback) const override;
 
-			void GenerateChunk(Chunk& chunk, const Nz::Vector3ui& chunkCount, std::string_view scriptName, const std::unordered_map<std::string, EntityProperty>& properties);
-			void GenerateChunks(Nz::TaskScheduler& taskScheduler, const Nz::Vector3ui& chunkCount, std::string_view scriptName, const std::unordered_map<std::string, EntityProperty>& properties);
 			void GeneratePlatform(Direction upDirection, const BlockIndices& platformCenter);
 
 			inline Nz::Vector3f GetCenter() const override;
@@ -76,7 +73,6 @@ namespace tsom
 			std::mutex m_chunkLayerRemovedSignalMutex;
 			std::mutex m_chunkUpdatedSignalMutex;
 			tsl::hopscotch_map<ChunkIndices, ChunkData> m_chunks;
-			Nz::ThreadLocalData<ChunkGenerator> m_chunkGenerators;
 			Nz::ApplicationBase& m_app;
 			float m_radius;
 	};

@@ -6,6 +6,7 @@
 #include <CommonLib/BlockLibrary.hpp>
 #include <CommonLib/Chunk.hpp>
 #include <CommonLib/ChunkContainer.hpp>
+#include <CommonLib/ChunkLock.hpp>
 #include <CommonLib/FlatChunk.hpp>
 #include <CommonLib/SurfaceNetsChunk.hpp>
 #include <CommonLib/Scripting/ScriptingUtils.hpp>
@@ -46,45 +47,21 @@ namespace tsom
 
 	void ChunkScriptingLibrary::RegisterChunk(sol::state& state)
 	{
-		state.new_usertype<Chunk>("Chunk",
-			sol::no_constructor,
-			"BeginBatchUpdate", LuaFunction(&Chunk::BeginBatchUpdate),
-			"ComputeCoordinates", LuaFunction(&Chunk::ComputeCoordinates),
-			"ComputeHitCoordinates", LuaFunction([](const Chunk& chunk, const Nz::Vector3f& hitPos, const Nz::Vector3f& hitNormal, const Nz::Collider3D& collider, std::uint32_t hitSubshapeId, sol::this_state L) -> sol::optional<sol::table>
-			{
-				auto hitBlock = chunk.ComputeHitCoordinates(hitPos, hitNormal, collider, hitSubshapeId);
-				if (!hitBlock)
-					return {};
+		struct ChunkReadLockHolder
+		{
+			Chunk* chunk;
+		};
 
-				sol::state_view state(L);
-				return state.create_table_with(
-					"direction", hitBlock->direction,
-					"blockIndices", hitBlock->blockIndices
-				);
-			}),
-			"EndBatchUpdate", LuaFunction(&Chunk::EndBatchUpdate),
-			"GetBlockCenterPosition", LuaFunction([](const Chunk& chunk, const Nz::Vector3ui& blockIndices)
-			{
-				Nz::EnumArray<Nz::BoxCorner, Nz::Vector3f> corners = chunk.ComputeBlockCorners(blockIndices);
-				return std::accumulate(corners.begin(), corners.end(), Nz::Vector3f::Zero()) / corners.size();
-			}),
+		state.new_usertype<ChunkReadLockHolder>("ChunkReadLock",
+			sol::no_constructor,
 			"GetBlockContent", sol::overload(
 				LuaFunction(Nz::Overload<unsigned int>(&Chunk::GetBlockContent)),
 				LuaFunction(Nz::Overload<const Nz::Vector3ui&>(&Chunk::GetBlockContent))
 			),
-			"GetBlockCount", sol::overload(
-				LuaFunction(Nz::Overload<>(&Chunk::GetBlockCount)),
-				LuaFunction(Nz::Overload<std::size_t>(&Chunk::GetBlockCount))
-			),
-			"GetBlockLocalIndex", LuaFunction(&Chunk::GetBlockLocalIndex),
-			"GetBlockLocalIndices", LuaFunction(&Chunk::GetBlockLocalIndices),
-			"GetBlockSize", LuaFunction(&Chunk::GetBlockSize),
-			"GetContainer", LuaFunction([](Chunk& chunk)
+			"GetContent", LuaFunction([](sol::this_state L, ChunkReadLockHolder& chunkReadLock)
 			{
-				return &chunk.GetContainer();
-			}),
-			"GetContent", LuaFunction([](sol::this_state L, Chunk& chunk)
-			{
+				const Chunk& chunk = *chunkReadLock.chunk;
+
 				sol::state_view state(L);
 
 				auto& blockLibrary = chunk.GetContainer().GetBlockLibrary();
@@ -95,11 +72,37 @@ namespace tsom
 					contentTable[i + 1] = chunk.GetBlockContent(i);
 
 				return contentTable;
-			}),
-			"GetIndices", LuaFunction(&Chunk::GetIndices),
-			"GetSize", LuaFunction(&Chunk::GetSize),
-			"Reset", LuaFunction([](sol::this_state, Chunk& chunk, sol::table contentTable)
+			})
+		);
+
+		struct ChunkBatchUpdater
+		{
+			Chunk* chunk;
+		};
+
+		struct ChunkReadWriteLockHolder : ChunkReadLockHolder {};
+
+		state.new_usertype<ChunkBatchUpdater>("ChunkBatchUpdater",
+			"UpdateBlock", LuaFunction([](ChunkBatchUpdater& batchUpdater, const Nz::Vector3ui& chunkIndices, BlockIndex blockIndex)
 			{
+				batchUpdater.chunk->UpdateBlock(chunkIndices, blockIndex);
+			})
+		);
+
+		state.new_usertype<ChunkReadWriteLockHolder>("ChunkReadWriteLock",
+			sol::no_constructor,
+			sol::base_classes, sol::bases<ChunkReadLockHolder>(),
+			"BatchUpdate", LuaFunction([](ChunkReadWriteLockHolder& lock, sol::unsafe_function callback)
+			{
+				lock.chunk->BeginBatchUpdate();
+				NAZARA_DEFER({ lock.chunk->EndBatchUpdate(); });
+
+				callback(ChunkBatchUpdater{ lock.chunk });
+			}),
+			"Reset", LuaFunction([](sol::this_state, ChunkReadWriteLockHolder& lock, sol::stack_table contentTable)
+			{
+				Chunk& chunk = *lock.chunk;
+
 				unsigned int blockCount = chunk.GetBlockCount();
 				std::size_t contentSize = contentTable.size();
 				if (contentSize != blockCount)
@@ -130,6 +133,51 @@ namespace tsom
 			"UpdateBlock", LuaFunction([](Chunk& chunk, const Nz::Vector3ui& chunkIndices, BlockIndex blockIndex)
 			{
 				chunk.UpdateBlock(chunkIndices, blockIndex);
+			})
+		);
+
+		state.new_usertype<Chunk>("Chunk",
+			sol::no_constructor,
+			"ComputeCoordinates", LuaFunction(&Chunk::ComputeCoordinates),
+			"ComputeHitCoordinates", LuaFunction([](const Chunk& chunk, const Nz::Vector3f& hitPos, const Nz::Vector3f& hitNormal, const Nz::Collider3D& collider, std::uint32_t hitSubshapeId, sol::this_state L) -> sol::optional<sol::table>
+			{
+				auto hitBlock = chunk.ComputeHitCoordinates(hitPos, hitNormal, collider, hitSubshapeId);
+				if (!hitBlock)
+					return {};
+
+				sol::state_view state(L);
+				return state.create_table_with(
+					"direction", hitBlock->direction,
+					"blockIndices", hitBlock->blockIndices
+				);
+			}),
+			"GetBlockCenterPosition", LuaFunction([](const Chunk& chunk, const Nz::Vector3ui& blockIndices)
+			{
+				Nz::EnumArray<Nz::BoxCorner, Nz::Vector3f> corners = chunk.ComputeBlockCorners(blockIndices);
+				return std::accumulate(corners.begin(), corners.end(), Nz::Vector3f::Zero()) / corners.size();
+			}),
+			"GetBlockCount", sol::overload(
+				LuaFunction(Nz::Overload<>(&Chunk::GetBlockCount)),
+				LuaFunction(Nz::Overload<std::size_t>(&Chunk::GetBlockCount))
+			),
+			"GetBlockLocalIndex", LuaFunction(&Chunk::GetBlockLocalIndex),
+			"GetBlockLocalIndices", LuaFunction(&Chunk::GetBlockLocalIndices),
+			"GetBlockSize", LuaFunction(&Chunk::GetBlockSize),
+			"GetContainer", LuaFunction([](Chunk& chunk)
+			{
+				return &chunk.GetContainer();
+			}),
+			"GetIndices", LuaFunction(&Chunk::GetIndices),
+			"GetSize", LuaFunction(&Chunk::GetSize),
+			"LockRead", LuaFunction([](Chunk& chunk, sol::unsafe_function callback)
+			{
+				ChunkReadLock readLock(&chunk);
+				callback(ChunkReadLockHolder{ &chunk });
+			}),
+			"LockWrite", LuaFunction([](Chunk& chunk, sol::unsafe_function callback)
+			{
+				ChunkWriteLock writeLock(&chunk);
+				callback(ChunkReadWriteLockHolder{ &chunk });
 			})
 		);
 	}

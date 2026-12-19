@@ -74,11 +74,11 @@ namespace tsom
 			OnChunkUpdated(this, chunk, NeighborChunkMask_All, previousActiveLayerMask);
 		});
 
-		chunkData.onReset.Connect(chunkData.chunk->OnReset, [this](Chunk* chunk)
+		chunkData.onReset.Connect(chunkData.chunk->OnReset, [this](Chunk* chunk, Nz::UInt32 activeLayerMask)
 		{
 			// FIXME: Nz::Signal operator() is not thread-safe!
 			std::lock_guard lock(m_chunkUpdatedSignalMutex);
-			OnChunkUpdated(this, chunk, NeighborChunkMask_All, chunk->GetActiveLayerMask());
+			OnChunkUpdated(this, chunk, NeighborChunkMask_All, activeLayerMask);
 		});
 
 		chunkData.onUpdated.Connect(chunkData.chunk->OnBlockUpdated, [this](Chunk* chunk, const Nz::Vector3ui& indices, BlockIndex /*oldBlock*/, BlockIndex newBlock, std::size_t oldLayerIndex, std::size_t newLayerIndex)
@@ -329,7 +329,7 @@ namespace tsom
 		RemoveChunk(lodIndices);
 	}
 
-	void ChunkContainerLOD::OnParentChunkReset(Chunk* parentChunk)
+	void ChunkContainerLOD::OnParentChunkReset(Chunk* parentChunk, Nz::UInt32 /*activeLayerMask*/)
 	{
 		m_invalidatedChunks.insert_or_assign(ToLODChunkIndices(parentChunk->GetIndices()), ChunkInvalidationData{});
 	}

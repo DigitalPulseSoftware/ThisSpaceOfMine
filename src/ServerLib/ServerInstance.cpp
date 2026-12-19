@@ -8,6 +8,7 @@
 #include <CommonLib/Scripting/ChunkScriptingLibrary.hpp>
 #include <CommonLib/Scripting/MathScriptingLibrary.hpp>
 #include <CommonLib/Utility/SpaceTransformations.hpp>
+#include <ServerLib/ChunkProcessorLibraryAppComponent.hpp>
 #include <ServerLib/ServerConfig.hpp>
 #include <ServerLib/ServerPlanetEnvironment.hpp>
 #include <ServerLib/ServerSpaceEnvironment.hpp>
@@ -27,24 +28,17 @@
 
 namespace tsom
 {
-	ServerInstance::ServerInstance(Nz::ApplicationBase& application, Config config) :
+	ServerInstance::ServerInstance(Nz::ApplicationBase& application, BlockLibrary& blockLibrary, Config config) :
 	m_currentEnvironmentIteration(Nz::MaxValue()),
 	m_players(256),
 	m_tickAccumulator(Nz::Time::Zero()),
 	m_tickDuration(Constants::TickDuration),
 	m_tickIndex(0),
 	m_application(application),
+	m_blockLibrary(blockLibrary),
 	m_config(std::move(config)),
 	m_scriptingContext(application)
 	{
-		auto& fs = m_application.GetComponent<Nz::FilesystemAppComponent>();
-
-		fs.GetFileContent("CookedAssets/BlockData.json", [&](const void* ptr, Nz::UInt64 size)
-		{
-			m_blockLibrary.LoadFromString(std::string_view(reinterpret_cast<const char*>(ptr), Nz::SafeCast<std::size_t>(size)));
-			return true;
-		});
-
 		m_entityRegistry.RegisterClassLibrary<ServerChunkClassLibrary>(m_application, m_blockLibrary);
 		m_entityRegistry.RegisterClassLibrary<ServerEntityClassLibrary>(m_application);
 
@@ -238,6 +232,9 @@ namespace tsom
 		{
 			LoadScripts(false);
 		});
+
+		auto& chunkProcessorLibrary = m_application.GetComponent<ChunkProcessorLibraryAppComponent>();
+		chunkProcessorLibrary.Reload();
 	}
 
 	void ServerInstance::RegisterDatabaseEnvironment(Nz::UInt32 databaseId, std::unique_ptr<ServerEnvironment>&& serverEnvironment)
@@ -316,7 +313,7 @@ namespace tsom
 
 		std::vector<EntityProperty> properties = planetClass->PropertiesFromJson(planetData.properties);
 
-		auto planetEnvironment = std::make_unique<ServerPlanetEnvironment>(*this, planetData.id, std::string(planetData.generatorName), planetData.position, planetData.chunkCount, planetData.type, std::move(properties));
+		auto planetEnvironment = std::make_unique<ServerPlanetEnvironment>(*this, planetData.id, planetData.position, planetData.chunkCount, planetData.type, std::move(properties));
 		auto [cellCoordinates, localCoordinates] = SpaceTransformations::ToLocalCoordinates(planetData.position);
 
 		ServerEnvironment* spaceEnvironment = GetOrCreateSpaceEnvironment(cellCoordinates);
@@ -334,7 +331,6 @@ namespace tsom
 		planetToSpaceProxy.emplace<Nz::NodeComponent>(-localCoordinates);
 		planetToSpaceProxy.emplace<EnvironmentProxyComponent>().targetEnvironment = spaceEnvironment;
 		planetToSpaceProxy.emplace<NetworkedComponent>();
-
 
 		RegisterDatabaseEnvironment(planetData.id, std::move(planetEnvironment));
 	}

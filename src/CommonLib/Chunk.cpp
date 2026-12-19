@@ -236,7 +236,32 @@ namespace tsom
 			UnregisterLayer(oldBlockData.layerIndex);
 	}
 
-	void Chunk::OnChunkReset()
+	void Chunk::ClearContent(Nz::UInt32 previousLayerMask)
+	{
+		m_activeLayers.clear();
+		m_blocks.clear();
+		m_blocks.shrink_to_fit();
+
+		for (auto& layerOpt : m_layers)
+			layerOpt.reset();
+
+		m_blockTypeCount.clear();
+		m_blockTypeCount.resize(EmptyBlockIndex + 1);
+		m_directionHoleCount[Direction::Left] = m_directionHoleCount[Direction::Right] = m_size.y * m_size.z;
+		m_directionHoleCount[Direction::Front] = m_directionHoleCount[Direction::Back] = m_size.x * m_size.z;
+		m_directionHoleCount[Direction::Down] = m_directionHoleCount[Direction::Up] = m_size.x * m_size.y;
+
+		OnClear(this, previousLayerMask);
+
+		if (m_visibilityMask != DirectionMask_All)
+		{
+			DirectionMask previousVisibilityMask = m_visibilityMask;
+			m_visibilityMask = DirectionMask_All;
+			OnVisibilityMaskUpdated(this, previousVisibilityMask, m_visibilityMask);
+		}
+	}
+
+	void Chunk::OnChunkReset(Nz::UInt32 previousActiveLayerMask)
 	{
 		assert(HasContent());
 
@@ -267,11 +292,11 @@ namespace tsom
 		// Check if the chunk is made of only empty blocks and reclaim its memory
 		if (GetBlockCount(EmptyBlockIndex) == GetBlockCount())
 		{
-			ClearContent();
+			ClearContent(previousActiveLayerMask);
 			return;
 		}
 
-		OnReset(this);
+		OnReset(this, GetActiveLayerMask() | previousActiveLayerMask);
 
 		RebuildVisibilityMask();
 	}
