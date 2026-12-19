@@ -7,6 +7,7 @@
 #include <ClientLib/ClientFramePipeline.hpp>
 #include <ClientLib/RenderConstants.hpp>
 #include <ClientLib/Rendering/AtmosphereScatteringPipelinePass.hpp>
+#include <ClientLib/Rendering/SSAOPipelinePass.hpp>
 #include <ClientLib/Systems/AnimationSystem.hpp>
 #include <ClientLib/Systems/LevelOfDetailSystem.hpp>
 #include <ClientLib/Systems/NetworkMovementInterpolationSystem.hpp>
@@ -22,7 +23,6 @@
 #include <Game/States/ConnectionState.hpp>
 #include <Game/States/DebugInfoState.hpp>
 #include <Game/States/MenuState.hpp>
-#include <Game/States/PlanetEditorState.hpp>
 #include <Game/States/VersionCheckState.hpp>
 #include <Nazara/Core/ApplicationBase.hpp>
 #include <Nazara/Core/Clock.hpp>
@@ -33,6 +33,7 @@
 #include <Nazara/Graphics/Graphics.hpp>
 #include <Nazara/Graphics/RenderWindow.hpp>
 #include <Nazara/Graphics/Components/CameraComponent.hpp>
+#include <Nazara/Graphics/Plugins/ScriptableFrameGraph.hpp>
 #include <Nazara/Graphics/Systems/RenderSystem.hpp>
 #include <Nazara/Physics3D/Systems/Physics3DSystem.hpp>
 #include <Nazara/Platform/MessageBox.hpp>
@@ -142,6 +143,7 @@ namespace tsom
 
 			// TODO: Find a better place
 			tsom::AtmosphereScatteringPipelinePass::Register(world);
+			tsom::SSAOPipelinePass::Register(world);
 
 			auto renderWindow = std::make_shared<Nz::RenderWindow>(swapchain);
 
@@ -187,22 +189,14 @@ namespace tsom
 				stateData->window = nullptr;
 			});
 
-			if (commandLineParams.HasFlag("planet-editor"))
-			{
-				m_stateMachine.PushState(std::make_shared<tsom::DebugInfoState>(stateData));
-				m_stateMachine.PushState(std::make_shared<tsom::PlanetEditorState>(stateData));
-			}
-			else
-			{
-				std::shared_ptr<tsom::ConnectionState> connectionState = std::make_shared<tsom::ConnectionState>(stateData);
-				stateData->connectionState = connectionState.get();
+			std::shared_ptr<tsom::ConnectionState> connectionState = std::make_shared<tsom::ConnectionState>(stateData);
+			stateData->connectionState = connectionState.get();
 
-				m_stateMachine.PushState(std::make_shared<tsom::DebugInfoState>(stateData));
-				m_stateMachine.PushState(std::move(connectionState));
-				m_stateMachine.PushState(std::make_shared<tsom::BackgroundState>(stateData));
-				m_stateMachine.PushState(std::make_shared<tsom::VersionCheckState>(stateData));
-				m_stateMachine.PushState(std::make_shared<tsom::MenuState>(stateData));
-			}
+			m_stateMachine.PushState(std::make_shared<tsom::DebugInfoState>(stateData));
+			m_stateMachine.PushState(std::move(connectionState));
+			m_stateMachine.PushState(std::make_shared<tsom::BackgroundState>(stateData));
+			m_stateMachine.PushState(std::make_shared<tsom::VersionCheckState>(stateData));
+			m_stateMachine.PushState(std::make_shared<tsom::MenuState>(stateData));
 		}
 	}
 
@@ -274,9 +268,10 @@ namespace tsom
 		camera2D.emplace<Nz::NodeComponent>();
 
 		auto& filesystem = GetApp().GetComponent<Nz::FilesystemAppComponent>();
-		auto passList = filesystem.Load<Nz::PipelinePassList>("CookedAssets/Passes/2d.passlist");
+		auto frameGraph = filesystem.Load<Nz::ScriptableFrameGraph>("CookedAssets/Passes/2d.lua");
+		frameGraph->SetConfig("ImGui", false);
 
-		auto& cameraComponent = camera2D.emplace<Nz::CameraComponent>(std::move(renderTarget), std::move(passList), Nz::ProjectionType::Orthographic);
+		auto& cameraComponent = camera2D.emplace<Nz::CameraComponent>(std::move(renderTarget), frameGraph->Build(), Nz::ProjectionType::Orthographic);
 		cameraComponent.UpdateClearColor(Nz::Color(0.f, 0.f, 0.f, 0.f));
 		cameraComponent.UpdateRenderMask(Constants::RenderMask2D);
 		cameraComponent.UpdateRenderOrder(1);

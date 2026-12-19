@@ -3,6 +3,7 @@ local modules = {
 	CommonLib = "library",
 	ServerLib = "library",
 	AssetCooker = "standalone",
+	Editor = "standalone",
 	Game = "standalone",
 	Server = "standalone"
 }

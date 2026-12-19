@@ -350,6 +350,45 @@ if not has_config("serveronly") then
 			os.vcp(path.join(bin, "*.dynlib"), target:installdir("bin"))
 		end)
 	end)
+
+	if has_config("dev_tools") then
+		target("TSOMEditor", function ()
+			set_group("Executable")
+			set_basename("ThisEditorOfMine")
+			add_deps("ClientLib", "ServerLib", "Main")
+			add_rules("inherit_version")
+
+			add_defines("TSOM_EDITOR_BUILD")
+
+			add_headerfiles("src/Editor/**.hpp", "src/Editor/**.inl")
+			add_files("src/Editor/**.cpp")
+			add_installfiles("editorconfig.lua.default", { prefixdir = "bin" })
+			add_installfiles("(database/**.sql)", { prefixdir = "bin" })
+			add_installfiles("(scripts/**.lua)", { prefixdir = "bin" })
+			set_runargs("--dev-assets")
+
+			add_rpathdirs("$ORIGIN")
+
+			add_packages("frozen")
+			add_packages("nazaraengine", { components = { "widgets" }, public = true })
+			add_packages("libcurl", { links = {} })
+			if is_plat("macosx") then
+				add_packages("moltenvk", { links = {} })
+			end
+
+			after_install(function (target)
+				local curl = target:pkg("libcurl")
+				if not curl then
+					return
+				end
+
+				local bin = path.join(curl:installdir(), "bin")
+				os.vcp(path.join(bin, "*.dll"), target:installdir("bin"))
+				os.vcp(path.join(bin, "*.so"), target:installdir("bin"))
+				os.vcp(path.join(bin, "*.dynlib"), target:installdir("bin"))
+			end)
+		end)
+	end
 end
 
 includes("tests/xmake.lua")

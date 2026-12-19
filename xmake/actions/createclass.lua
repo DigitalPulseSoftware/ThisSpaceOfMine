@@ -2,6 +2,8 @@ local modules = {
 	ClientLib = "library",
 	CommonLib = "library",
 	ServerLib = "library",
+	AssetCooker = "standalone",
+	Editor = "standalone",
 	Game = "standalone",
 	Server = "standalone"
 }

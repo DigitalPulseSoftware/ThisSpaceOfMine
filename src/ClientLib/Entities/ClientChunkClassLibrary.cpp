@@ -87,17 +87,27 @@ namespace tsom
 		}
 
 		auto& entityInstance = entity.get<ClassInstanceComponent>();
+		RefreshAtmosphere(entity);
+
+		entityInstance.OnPropertyUpdated.Connect([this, entity](ClassInstanceComponent* /*classInstance*/, Nz::UInt32 /*propertyIndex*/)
+		{
+			RefreshAtmosphere(entity);
+		});
+	}
+
+	void ClientChunkClassLibrary::RefreshAtmosphere(entt::handle entity)
+	{
+		auto& entityInstance = entity.get<ClassInstanceComponent>();
 
 		const std::string& atmosphereShape = entityInstance.GetProperty<EntityPropertyType::String>("Atmosphere.Shape");
 		if (!atmosphereShape.empty())
 		{
-			auto& atmosphereScattering = entity.emplace<AtmosphereScattering>();
+			auto& atmosphereScattering = entity.get_or_emplace<AtmosphereScattering>();
 			atmosphereScattering.shapeSettings = entityInstance.GetProperty<EntityPropertyType::Float4>("Atmosphere.ShapeSettings");
 			atmosphereScattering.atmosphereMaxHeight = entityInstance.GetProperty<EntityPropertyType::Float>("Atmosphere.MaxHeight");
 			atmosphereScattering.scatteringStrength = entityInstance.GetProperty<EntityPropertyType::Float>("Atmosphere.ScatteringStrength");
 			atmosphereScattering.waveLengths = entityInstance.GetProperty<EntityPropertyType::Float3>("Atmosphere.WaveLengths");
 			atmosphereScattering.mieHeight = entityInstance.GetProperty<EntityPropertyType::Float>("Atmosphere.MieHeight");
-			atmosphereScattering.mieScattering = entityInstance.GetProperty<EntityPropertyType::Float>("Atmosphere.MieScattering");
 			atmosphereScattering.densityFalloff = entityInstance.GetProperty<EntityPropertyType::Float>("Atmosphere.DensityFalloff");
 
 			if (atmosphereShape == "RoundCube")

@@ -40,6 +40,17 @@ namespace tsom
 		return std::move(m_properties);
 	}
 
+	inline void ClassInstanceComponent::UpdateProperty(Nz::UInt32 propertyIndex, const EntityProperty& value)
+	{
+		assert(propertyIndex < m_properties.size());
+		if (m_properties[propertyIndex] == value)
+			return;
+
+		OnPropertyUpdate(this, propertyIndex, value);
+		m_properties[propertyIndex] = value;
+		OnPropertyUpdated(this, propertyIndex);
+	}
+
 	inline void ClassInstanceComponent::UpdateProperty(Nz::UInt32 propertyIndex, EntityProperty&& value)
 	{
 		assert(propertyIndex < m_properties.size());
@@ -48,6 +59,7 @@ namespace tsom
 
 		OnPropertyUpdate(this, propertyIndex, value);
 		m_properties[propertyIndex] = std::move(value);
+		OnPropertyUpdated(this, propertyIndex);
 	}
 
 	template<EntityPropertyType Property, typename T>

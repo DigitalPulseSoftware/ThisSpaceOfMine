@@ -24,6 +24,7 @@ namespace tsom
 			void InitializeAsteroidEntity(entt::handle entity, std::shared_ptr<Asteroid>&& asteroid) override;
 			ChunkContainerComponent& InitializeChunkEntity(entt::handle entity, bool isStatic, std::shared_ptr<ChunkContainer>&& chunkContainer) override;
 			void InitializePlanetEntity(entt::handle entity, std::shared_ptr<Planet>&& planet) override;
+			void RefreshAtmosphere(entt::handle entity);
 			std::unique_ptr<ChunkEntities> SetupChunkEntities(Nz::EnttWorld& world, std::shared_ptr<ChunkContainer> chunkContainer, std::size_t layerIndex, bool isStatic) override;
 
 			ConfigFile& m_config;

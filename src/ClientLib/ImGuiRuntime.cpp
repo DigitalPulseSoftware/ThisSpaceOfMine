@@ -17,6 +17,8 @@ namespace tsom
 		IMGUI_CHECKVERSION();
 		m_imguiContext = ImGui::CreateContext();
 		ImGuiIO& io = ImGui::GetIO();
+		io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+		io.ConfigWindowsMoveFromTitleBarOnly = true;
 
 		Nz::ImGuiPlugin* imgui = Nz::ImGuiPlugin::Instance();
 		imgui->SetupContext(m_imguiContext, window);

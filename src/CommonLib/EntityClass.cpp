@@ -80,6 +80,48 @@ namespace tsom
 		return properties;
 	}
 
+	nlohmann::json EntityClass::PropertiesToJson(std::span<const EntityProperty> properties) const
+	{
+		auto propertiesObject = nlohmann::json::object();
+		for (auto&& [propertyName, propertyIndex] : m_propertyIndices)
+		{
+			NazaraAssert(propertyIndex < properties.size());
+
+			nlohmann::json* value = &propertiesObject;
+			Nz::SplitString(propertyName, ".", [&](std::string_view part)
+			{
+				value = &(*value)[part];
+				return true;
+			});
+
+			*value = PropertyToJson(properties[propertyIndex]);
+		}
+
+		return propertiesObject;
+	}
+
+	nlohmann::json EntityClass::PropertyToJson(EntityProperty property)
+	{
+		return std::visit([](auto&& propertyValue) -> nlohmann::json
+		{
+			using T = std::decay_t<decltype(propertyValue)>;
+			using TypeExtractor = EntityPropertyTypeExtractor<T>;
+			constexpr bool IsArray = TypeExtractor::IsArray;
+
+			if constexpr (IsArray)
+			{
+				auto elementArray = nlohmann::json::array();
+				for (std::size_t i = 0; i < propertyValue.size(); ++i)
+					elementArray.push_back(propertyValue[i]);
+
+				return elementArray;
+			}
+			else
+				return propertyValue.value;
+
+		}, property);
+	}
+
 	void EntityClass::PropertiesFromJson(std::vector<EntityProperty>& properties, const nlohmann::json& propertiesJson, std::string_view prefix) const
 	{
 		for (auto&& [key, value] : propertiesJson.items())
@@ -136,42 +178,5 @@ namespace tsom
 #include <CommonLib/EntityPropertyList.hpp>
 			}
 		}
-	}
-
-	nlohmann::json EntityClass::PropertiesToJson(std::span<const EntityProperty> properties) const
-	{
-		auto propertiesObject = nlohmann::json::object();
-		for (auto&& [propertyName, propertyIndex] : m_propertyIndices)
-		{
-			NazaraAssert(propertyIndex < properties.size());
-
-			std::visit([&, &propertyName = propertyName](auto&& propertyValue)
-			{
-				using T = std::decay_t<decltype(propertyValue)>;
-				using TypeExtractor = EntityPropertyTypeExtractor<T>;
-				constexpr bool IsArray = TypeExtractor::IsArray;
-
-				nlohmann::json* value = &propertiesObject;
-				Nz::SplitString(propertyName, ".", [&](std::string_view part)
-				{
-					value = &(*value)[part];
-					return true;
-				});
-
-				if constexpr (IsArray)
-				{
-					auto elementArray = nlohmann::json::array();
-					for (std::size_t i = 0; i < propertyValue.size(); ++i)
-						elementArray.push_back(propertyValue[i]);
-
-					*value = std::move(elementArray);
-				}
-				else
-					*value = propertyValue.value;
-
-			}, properties[propertyIndex]);
-		}
-
-		return propertiesObject;
 	}
 }

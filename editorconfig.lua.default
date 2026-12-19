@@ -1,0 +1,28 @@
+Api = {
+	Url = "https://tsom-api.digitalpulse.software"
+}
+Chunk = {
+	EnableCache = false,
+	NormalSmoothAngle = 60.0
+}
+Input = {
+	MouseSensitivity = 0.1
+}
+Graphics = {
+	FPSLimit = -1,
+	SunShadowMapSize = 1024
+}
+Menu = {
+	ServerAddress = "tsom.digitalpulse.software",
+	Login = "Pilot" .. (os.time() % 1000),
+}
+Player = {
+	Token = ""
+}
+Screenshot = {
+	Width = 3840,
+	Height = 2160
+}
+Server = {
+	Port = 29536,
+}

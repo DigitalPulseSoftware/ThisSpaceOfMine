@@ -144,8 +144,8 @@
             "generateMipmaps": false
         },
         {
-            "input": "Passes/2d.passlist",
-            "output": "Passes/2d.passlist",
+            "input": "Passes/2d.lua",
+            "output": "Passes/2d.lua",
             "method": "Copy"
         },
         {

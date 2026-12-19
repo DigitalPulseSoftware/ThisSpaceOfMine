@@ -10,6 +10,7 @@
 #include <CommonLib/EntityProperties.hpp>
 #include <NazaraUtils/Signal.hpp>
 #include <entt/fwd.hpp>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -44,15 +45,18 @@ namespace tsom
 			void TriggerClientRpc(Nz::UInt32 rpcIndex, ServerPlayer* targetPlayer);
 
 			void UpdateClass(std::shared_ptr<const EntityClass> entityClass);
+			inline void UpdateProperty(Nz::UInt32 propertyIndex, const EntityProperty& value);
 			inline void UpdateProperty(Nz::UInt32 propertyIndex, EntityProperty&& value);
 			template<EntityPropertyType Property, typename T> void UpdateProperty(Nz::UInt32 propertyIndex, T&& value);
 			template<EntityPropertyType Property, typename T> void UpdateProperty(std::string_view propertyName, T&& value);
+			void UpdateProperties(std::span<EntityProperty> properties);
 
 			ClassInstanceComponent& operator=(const ClassInstanceComponent&) = delete;
 			ClassInstanceComponent& operator=(ClassInstanceComponent&&) noexcept = default;
 
 			NazaraSignal(OnClientRpc, ClassInstanceComponent* /*classInstance*/, Nz::UInt32 /*rpcIndex*/, ServerPlayer* /*targetPlayer*/);
 			NazaraSignal(OnPropertyUpdate, ClassInstanceComponent* /*classInstance*/, Nz::UInt32 /*propertyIndex*/, const EntityProperty& /*newValue*/);
+			NazaraSignal(OnPropertyUpdated, ClassInstanceComponent* /*classInstance*/, Nz::UInt32 /*propertyIndex*/);
 
 			static constexpr Nz::UInt32 InvalidIndex = Nz::MaxValue();
 

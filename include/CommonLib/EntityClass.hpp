@@ -60,6 +60,8 @@ namespace tsom
 			EntityClass& operator=(const EntityClass&) = delete;
 			EntityClass& operator=(EntityClass&&) noexcept = default;
 
+			static nlohmann::json PropertyToJson(EntityProperty property);
+
 			struct Callbacks
 			{
 				std::function<void(entt::handle)> onActivate;

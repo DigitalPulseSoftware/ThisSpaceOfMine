@@ -57,6 +57,13 @@ namespace tsom
 		// TODO: Handle possible properties changes
 	}
 
+	void ClassInstanceComponent::UpdateProperties(std::span<EntityProperty> properties)
+	{
+		NazaraAssert(m_properties.size() == properties.size());
+		for (std::size_t propertyIndex = 0; propertyIndex < m_properties.size(); ++propertyIndex)
+			UpdateProperty(propertyIndex, properties[propertyIndex]); //< Will check for change
+	}
+
 	void ClassInstanceComponent::TriggerDestructionCallback(entt::handle entity)
 	{
 		if (ClassInstanceComponent* classInstance = entity.try_get<ClassInstanceComponent>())

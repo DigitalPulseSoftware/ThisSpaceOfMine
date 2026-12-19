@@ -57,6 +57,7 @@
 #include <Nazara/Graphics/TextureAsset.hpp>
 #include <Nazara/Graphics/Components/CameraComponent.hpp>
 #include <Nazara/Graphics/Components/LightComponent.hpp>
+#include <Nazara/Graphics/Plugins/ScriptableFrameGraph.hpp>
 #include <Nazara/Graphics/PropertyHandler/TexturePropertyHandler.hpp>
 #include <Nazara/Graphics/PropertyHandler/UniformValuePropertyHandler.hpp>
 #include <Nazara/Graphics/Systems/RenderSystem.hpp>
