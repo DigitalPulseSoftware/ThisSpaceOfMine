@@ -3,6 +3,11 @@
         "default": {
             "isBlended": false
         },
+        "opaque_fluid": {
+            "physicsLayer": "StaticWater",
+            "isFluid": true,
+            "isPhysicsTrigger": true
+        },
         "water": {
             "physicsLayer": "StaticWater",
             "isBlended": true,
@@ -50,8 +55,7 @@
             "smoothness": 1.0
         },
         "planks": {
-            "basePath": "blocks/planks",
-            "smoothness": 0.8
+            "basePath": "blocks/planks"
         },
         "stone_bricks": {
             "basePath": "blocks/stone_bricks"
@@ -84,11 +88,11 @@
         },
         "cliff_rocks": {
             "basePath": "blocks/cliff_rocks",
-            "smoothness": 1.0
+            "smoothness": 0.7
         },
         "rock": {
             "basePath": "blocks/rock",
-            "smoothness": 1.0
+            "smoothness": 0.7
         },
         "wood_floor": {
             "basePath": "blocks/wood_floor"
@@ -110,6 +114,29 @@
         },
         "floor_tiles": {
             "basePath": "blocks/floor_tiles"
+        },
+        "carbon_fiber": {
+            "basePath": "blocks/carbon_fiber",
+            "smoothness": 1.0
+        },
+        "lava": {
+            "layerName": "opaque_fluid",
+            "basePath": "blocks/lava",
+            "smoothness": 1.0,
+            "isDoubleSided": true,
+            "isTransparent": true
+        },
+        "lava_rocks": {
+            "basePath": "blocks/lava_rocks",
+            "smoothness": 1.0
+        },
+        "volcanic_rock": {
+            "basePath": "blocks/volcanic_rock",
+            "smoothness": 1.0
+        },
+        "ice": {
+            "basePath": "blocks/ice",
+            "smoothness": 1.0
         }
     }
 }
