@@ -104,6 +104,8 @@ namespace tsom
 				atmosphereScattering.shape = AtmosphereScatteringShape::RoundCube;
 			else if (atmosphereShape == "Torus")
 				atmosphereScattering.shape = AtmosphereScatteringShape::Torus;
+			else if (atmosphereShape == "Sphere")
+				atmosphereScattering.shape = AtmosphereScatteringShape::Sphere;
 			else if (atmosphereShape == "SplitSphere")
 			{
 				atmosphereScattering.shape = AtmosphereScatteringShape::SplitSphere;

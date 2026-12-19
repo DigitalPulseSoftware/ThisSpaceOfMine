@@ -17,7 +17,8 @@ namespace tsom
 	{
 		RoundCube,
 		Torus,
-		SplitSphere
+		SplitSphere,
+		Sphere
 	};
 
 	struct AtmosphereScatteringCameraSettings
