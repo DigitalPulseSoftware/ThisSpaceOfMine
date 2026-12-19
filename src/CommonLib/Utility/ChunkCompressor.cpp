@@ -6,6 +6,7 @@
 #include <CommonLib/Utility/BinaryCompressor.hpp>
 #include <NazaraUtils/Endianness.hpp>
 #include <fmt/format.h>
+#include <cstring>
 
 namespace tsom
 {

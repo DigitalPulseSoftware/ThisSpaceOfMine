@@ -27,7 +27,7 @@ namespace tsom
 	class TSOM_CLIENTLIB_API GpuTransferAppComponent : public Nz::ApplicationComponent
 	{
 		public:
-			inline GpuTransferAppComponent(Nz::ApplicationBase& app, ConfigFile& configFile, Nz::GpuDevice& gpuDevice);
+			GpuTransferAppComponent(Nz::ApplicationBase& app, ConfigFile& configFile, Nz::GpuDevice& gpuDevice);
 
 			template<typename F> void RecordAsyncCommands(F&& callback);
 
