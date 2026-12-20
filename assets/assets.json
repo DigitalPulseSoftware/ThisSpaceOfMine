@@ -108,18 +108,13 @@
             "method": "Shader"
         },
         {
-            "input": "Shaders/Logo.nzsl",
-            "output": "Shaders/Logo.nzslb",
-            "method": "Shader"
-        },
-        {
-            "input": "Shaders/PlanetAtmosphere.nzsl",
-            "output": "Shaders/PlanetAtmosphere.nzslb",
-            "method": "Shader"
-        },
-        {
             "input": "Shaders/LeafPBR.nzsl",
             "output": "Shaders/LeafPBR.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/Logo.nzsl",
+            "output": "Shaders/Logo.nzslb",
             "method": "Shader"
         },
         {
@@ -133,8 +128,78 @@
             "method": "Shader"
         },
         {
-            "input": "Shaders/ToneMapping.nzsl",
-            "output": "Shaders/ToneMapping.nzslb",
+            "input": "Shaders/Atmosphere/Data.nzsl",
+            "output": "Shaders/Atmosphere/Data.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/Atmosphere/RoundBox.nzsl",
+            "output": "Shaders/Atmosphere/RoundBox.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/Atmosphere/Shape.nzsl",
+            "output": "Shaders/Atmosphere/Shape.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/Atmosphere/Sphere.nzsl",
+            "output": "Shaders/Atmosphere/Sphere.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/Atmosphere/SplitSphere.nzsl",
+            "output": "Shaders/Atmosphere/SplitSphere.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/Atmosphere/Torus.nzsl",
+            "output": "Shaders/Atmosphere/Torus.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/Math/Color.nzsl",
+            "output": "Shaders/Math/Color.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/Math/Raycast.nzsl",
+            "output": "Shaders/Math/Raycast.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/Math/SignedDistance.nzsl",
+            "output": "Shaders/Math/SignedDistance.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/Math/SortingNetwork.nzsl",
+            "output": "Shaders/Math/SortingNetwork.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/PostProcess/BloomDownscale.nzsl",
+            "output": "Shaders/PostProcess/BloomDownscale.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/PostProcess/BloomMerge.nzsl",
+            "output": "Shaders/PostProcess/BloomMerge.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/PostProcess/BloomUpscale.nzsl",
+            "output": "Shaders/PostProcess/BloomUpscale.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/PostProcess/PlanetAtmosphere.nzsl",
+            "output": "Shaders/PostProcess/PlanetAtmosphere.nzslb",
+            "method": "Shader"
+        },
+        {
+            "input": "Shaders/PostProcess/ToneMapping.nzsl",
+            "output": "Shaders/PostProcess/ToneMapping.nzslb",
             "method": "Shader"
         },
         {
