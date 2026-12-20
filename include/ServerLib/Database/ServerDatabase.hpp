@@ -33,6 +33,7 @@ namespace tsom
 			Nz::UInt32 CreatePlanetEntity(const Database::PlanetEntity& planetEntity);
 			Nz::UInt32 CreatePlanetGenerator(const Database::PlanetGenerator& planetChunk);
 
+			void DeleteAllPlanetChunks(Nz::UInt32 planetId);
 			void DeleteAllPlanetGenerators(Nz::UInt32 planetId);
 
 			void DeletePlanet(Nz::UInt32 planetId);
@@ -76,6 +77,7 @@ namespace tsom
 
 				// planet chunks
 				SQLite::Statement deletePlanetChunkQuery;
+				SQLite::Statement deleteAllPlanetChunksQuery;
 				SQLite::Statement getAllPlanetChunksQuery;
 				SQLite::Statement getPlanetChunkQuery;
 				SQLite::Statement storePlanetChunkQuery;

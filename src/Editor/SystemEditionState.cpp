@@ -267,6 +267,8 @@ namespace tsom
 				{
 					auto& planet = planetEntry.entity.get<PlanetComponent>().planet;
 
+					serverDatabase.DeleteAllPlanetChunks(planetEntry.planetData.id);
+
 					Nz::ByteArray byteArray;
 					std::vector<Nz::UInt8> compressedData;
 					planet->ForEachChunk([&](const ChunkIndices& chunkIndices, const Chunk& chunk)

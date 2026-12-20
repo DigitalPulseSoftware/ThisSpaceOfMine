@@ -20,6 +20,7 @@ namespace tsom
 	getAllPlanetQuery(database, "SELECT id, unique_id, name, chunk_count_x, chunk_count_y, chunk_count_z, type, properties, position_x, position_y, position_z FROM planets"),
 	partialUpdatePlanetQuery(database, "UPDATE planets SET unique_id = ?, name = ?, chunk_count_x = ?, chunk_count_y = ?, chunk_count_z = ?, type = ?, properties = ?, position_x = ?, position_y = ?, position_z = ? WHERE id = ?"),
 	deletePlanetChunkQuery(database, "DELETE FROM planet_chunks WHERE planet_id = ? AND position_x = ? AND position_y = ? AND position_z = ?"),
+	deleteAllPlanetChunksQuery(database, "DELETE FROM planet_chunks WHERE planet_id = ?"),
 	getAllPlanetChunksQuery(database, "SELECT position_x, position_y, position_z, version, chunk_data, cache_state FROM planet_chunks WHERE planet_id = ?"),
 	getPlanetChunkQuery(database, "SELECT version, chunk_data, cache_state FROM planet_chunks WHERE planet_id = ? AND position_x = ? AND position_y = ? AND position_z = ?"),
 	storePlanetChunkQuery(database, "REPLACE INTO planet_chunks(planet_id, position_x, position_y, position_z, version, chunk_data, cache_state, last_update) VALUES(?, ?, ?, ?, ?, ?, ?, datetime())"),
@@ -107,6 +108,15 @@ namespace tsom
 		m_preparedStatements->createPlanetGeneratorQuery.executeStep();
 
 		return m_preparedStatements->createPlanetGeneratorQuery.getColumn(0);
+	}
+
+	void ServerDatabase::DeleteAllPlanetChunks(Nz::UInt32 planetId)
+	{
+		NAZARA_DEFER({ m_preparedStatements->deleteAllPlanetChunksQuery.reset(); });
+
+		m_preparedStatements->deleteAllPlanetChunksQuery.bind(1, planetId);
+
+		m_preparedStatements->deleteAllPlanetChunksQuery.exec();
 	}
 
 	void ServerDatabase::DeleteAllPlanetGenerators(Nz::UInt32 planetId)
