@@ -31,6 +31,7 @@ namespace Nz
 
 namespace tsom
 {
+	class ImGuiConsole;
 	class SystemEditionState;
 
 	class EditorAppComponent : public Nz::ApplicationComponent
@@ -63,6 +64,7 @@ namespace tsom
 			std::optional<ClientBlockLibrary> m_blockLibrary;
 			std::optional<ImGuiRuntime> m_imguiRuntime;
 			std::shared_ptr<const Nz::RenderTarget> m_renderTarget;
+			std::shared_ptr<ImGuiConsole> m_imguiConsole;
 			std::unique_ptr<SystemEditionState> m_editionState;
 			Nz::Signal<long long>::ConnectionGuard m_fpsLimitUpdateSlot;
 			Nz::HighPrecisionClock m_frameClock;

@@ -7,6 +7,7 @@
 #include <ClientLib/ClientFramePipeline.hpp>
 #include <ClientLib/RenderConstants.hpp>
 #include <ClientLib/Rendering/AtmosphereScatteringPipelinePass.hpp>
+#include <ClientLib/Rendering/SSAOPipelinePass.hpp>
 #include <ClientLib/Systems/AnimationSystem.hpp>
 #include <ClientLib/Systems/LevelOfDetailSystem.hpp>
 #include <ClientLib/Systems/NetworkMovementInterpolationSystem.hpp>
@@ -18,6 +19,7 @@
 #include <CommonLib/Systems/TickSystem.hpp>
 #include <Editor/EditorConfigAppComponent.hpp>
 #include <Editor/EditorConfigs.hpp>
+#include <Editor/ImGuiConsole.hpp>
 #include <Editor/SystemEditionState.hpp>
 #include <ServerLib/ChunkProcessorLibraryAppComponent.hpp>
 #include <Nazara/Core/ApplicationBase.hpp>
@@ -75,6 +77,8 @@ namespace tsom
 	ApplicationComponent(app),
 	m_world(nullptr)
 	{
+		m_imguiConsole = std::make_shared<ImGuiConsole>();
+		spdlog::default_logger()->sinks().push_back(m_imguiConsole);
 	}
 
 	EditorAppComponent::~EditorAppComponent() = default;
@@ -188,8 +192,13 @@ namespace tsom
 
 					try
 					{
+						constexpr std::string_view name = "server_database.db";
+
+						spdlog::info("Loading from {}...", name);
 						ServerDatabase serverDatabase(GetApp(), "server_database.db");
 						m_editionState = std::make_unique<SystemEditionState>(GetApp(), editorConfig, *m_world, *m_window, *m_blockLibrary, m_renderTarget, std::move(serverDatabase));
+
+						spdlog::info("Loading finished");
 					}
 					catch (const std::exception& e)
 					{
@@ -200,6 +209,7 @@ namespace tsom
 				if (ImGui::MenuItem("Close", nullptr, false, m_editionState != nullptr))
 				{
 					m_editionState.reset();
+					spdlog::info("Closed database");
 				}
 
 				if (ImGui::MenuItem("Save", "Ctrl+S", nullptr, m_editionState != nullptr))
@@ -218,6 +228,8 @@ namespace tsom
 
 			ImGui::EndMainMenuBar();
 		}
+
+		m_imguiConsole->Draw();
 
 		if (m_editionState)
 			m_editionState->Update(elapsedTime);

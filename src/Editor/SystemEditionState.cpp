@@ -45,8 +45,6 @@
 #include <frozen/unordered_map.h>
 #include <spdlog/spdlog.h>
 
-#pragma optimize("", off)
-
 namespace tsom
 {
 	SystemEditionState::SystemEditionState(Nz::ApplicationBase& app, ConfigFile& configFile, Nz::EnttWorld& world, Nz::Window& window, ClientBlockLibrary& blockLibrary, std::shared_ptr<const Nz::RenderTarget> renderTarget, ServerDatabase&& database) :
@@ -188,7 +186,10 @@ namespace tsom
 			if (ImGui::BeginMenu("Graphics"))
 			{
 				if (ImGui::MenuItem("Enable bloom", nullptr, &m_graphicsSettings.isBloomEnabled))
+				{
 					UpdateGraphicsSettings(true);
+					spdlog::info("{} bloom", m_graphicsSettings.isBloomEnabled ? "Enabled" : "Disabled");
+				}
 
 				ImGui::EndMenu();
 			}
@@ -199,7 +200,10 @@ namespace tsom
 		if (ImGui::BeginMenu("Scripts"))
 		{
 			if (ImGui::MenuItem("Reload"))
+			{
 				ReloadChunkProcessorScripts();
+				spdlog::info("Reloaded scripts");
+			}
 
 			ImGui::EndMenu();
 		}
@@ -208,7 +212,10 @@ namespace tsom
 	void SystemEditionState::Redo()
 	{
 		if (m_redoStack.empty())
+		{
+			spdlog::info("Nothing to redo");
 			return;
+		}
 
 		auto actionPtr = std::move(m_redoStack.back());
 		m_redoStack.pop_back();
@@ -216,11 +223,13 @@ namespace tsom
 		actionPtr->Apply(*this);
 
 		m_actionStack.push_back(std::move(actionPtr));
+
+		spdlog::info("Redo: {}", m_actionStack.back()->GetName());
 	}
 
 	void SystemEditionState::Save()
 	{
-		m_serverDatabase.Transaction([this](ServerDatabase& serverDatabase)
+		bool succeeded = m_serverDatabase.Transaction([this](ServerDatabase& serverDatabase)
 		{
 			bool isEmpty = true;
 			for (auto it = m_planets.begin(); it != m_planets.end();)
@@ -300,6 +309,12 @@ namespace tsom
 			return !isEmpty;
 		});
 
+		if (!succeeded)
+		{
+			spdlog::error("failed to save (is the database locked?)");
+			return;
+		}
+
 		for (auto it = m_planets.begin(); it != m_planets.end(); ++it)
 		{
 			PlanetEntry& planetEntry = it.value();
@@ -307,12 +322,17 @@ namespace tsom
 			planetEntry.generatorDirty = false;
 			planetEntry.saveChunks = false;
 		}
+
+		spdlog::info("Saved to database");
 	}
 
 	void SystemEditionState::Undo()
 	{
 		if (m_actionStack.empty())
+		{
+			spdlog::info("Nothing to undo");
 			return;
+		}
 
 		auto actionPtr = std::move(m_actionStack.back());
 		m_actionStack.pop_back();
@@ -320,6 +340,7 @@ namespace tsom
 		actionPtr->Revert(*this);
 
 		m_redoStack.push_back(std::move(actionPtr));
+		spdlog::info("Undo: {}", m_redoStack.back()->GetName());
 	}
 
 	void SystemEditionState::Update(Nz::Time elapsedTime)
@@ -884,7 +905,7 @@ namespace tsom
 						Chunk* chunk = planet->GetChunk(planetChunk.position);
 						if (!chunk)
 						{
-							spdlog::warn("planet has chunk {};{};{} which is not in planet boundaries", planetChunk.position.x, planetChunk.position.y, planetChunk.position.z);
+							spdlog::warn("planet {} ({}) has chunk {};{};{} which is not in planet boundaries", planetEntry.planetData.uniqueId.ToString(), planetEntry.planetData.name, planetChunk.position.x, planetChunk.position.y, planetChunk.position.z);
 							return true;
 						}
 
@@ -950,7 +971,7 @@ namespace tsom
 				Chunk* chunk = planet->GetChunk(chunkIndices);
 				if (!chunk)
 				{
-					spdlog::error("planet has chunk {};{};{} which is not in planet boundaries", chunkIndices.x, chunkIndices.y, chunkIndices.z);
+					spdlog::error("planet {} ({}) has chunk {};{};{} which is not in planet boundaries", planetEntry.planetData.uniqueId.ToString(), planetEntry.planetData.name, chunkIndices.x, chunkIndices.y, chunkIndices.z);
 					continue;
 				}
 
@@ -1261,7 +1282,7 @@ namespace tsom
 				Chunk* chunk = planet->GetChunk(planetChunk.position);
 				if (!chunk)
 				{
-					spdlog::error("planet has chunk {};{};{} which is not in planet boundaries", planetChunk.position.x, planetChunk.position.y, planetChunk.position.z);
+					spdlog::error("planet {} ({}) has chunk {};{};{} which is not in planet boundaries", planetEntry.planetData.uniqueId.ToString(), planetEntry.planetData.name, planetChunk.position.x, planetChunk.position.y, planetChunk.position.z);
 					return true;
 				}
 
@@ -1488,5 +1509,3 @@ namespace tsom
 		}
 	}
 }
-
-#pragma optimize("", on)
