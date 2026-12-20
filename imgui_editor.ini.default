@@ -1,0 +1,27 @@
+[Window][Console]
+Pos=0,832
+Size=1517,248
+Collapsed=0
+DockId=0x00000006,0
+
+[Window][Planets]
+Pos=1519,19
+Size=401,1061
+Collapsed=0
+DockId=0x00000001,0
+
+[Window][Planet data]
+Pos=1519,425
+Size=401,655
+Collapsed=0
+DockId=0x00000002,0
+
+[Docking][Data]
+DockSpace     ID=0x08BD597D Window=0x1BBC0F80 Pos=0,19 Size=1920,1061 Split=X
+  DockNode    ID=0x00000003 Parent=0x08BD597D SizeRef=1517,1061 Split=Y
+    DockNode  ID=0x00000005 Parent=0x00000003 SizeRef=1920,811 CentralNode=1
+    DockNode  ID=0x00000006 Parent=0x00000003 SizeRef=1920,248 Selected=0xEA83D666
+  DockNode    ID=0x00000004 Parent=0x08BD597D SizeRef=401,1061 Split=Y Selected=0xB83E0FC1
+    DockNode  ID=0x00000001 Parent=0x00000004 SizeRef=135,404 Selected=0xA360BDD3
+    DockNode  ID=0x00000002 Parent=0x00000004 SizeRef=135,655 Selected=0xB83E0FC1
+

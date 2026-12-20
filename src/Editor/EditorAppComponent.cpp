@@ -67,6 +67,8 @@ namespace tsom
 			"persistent mapping",
 			"storage buffers"
 		};
+
+		constexpr std::string_view s_imguiConfigFile = "imgui_editor.ini";
 	}
 
 	EditorAppComponent::EditorAppComponent(Nz::ApplicationBase& app) :
@@ -135,6 +137,13 @@ namespace tsom
 			auto& swapchain = SetupSwapchain();
 
 			m_imguiRuntime.emplace(*m_window, swapchain);
+
+			// Editor-specific ImGui setup
+			ImGui::SetCurrentContext(m_imguiRuntime->GetContext());
+			ImGuiIO& io = ImGui::GetIO();
+			io.IniFilename = s_imguiConfigFile.data();
+			if (!std::filesystem::exists(Nz::Utf8Path(s_imguiConfigFile)))
+				ImGui::LoadIniSettingsFromDisk(fmt::format("{}.default", s_imguiConfigFile).c_str());
 
 			// TODO: Find a better place
 			tsom::AtmosphereScatteringPipelinePass::Register(*m_world);

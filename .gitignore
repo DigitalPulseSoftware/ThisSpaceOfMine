@@ -12,6 +12,7 @@ src/CommonLib/VersionData.hpp
 project.autoversion.d
 *.dmp
 imgui.ini
+imgui_editor.ini
 *.db
 
 # xmake-related files
