@@ -7,7 +7,6 @@
 #include <ClientLib/ClientFramePipeline.hpp>
 #include <ClientLib/RenderConstants.hpp>
 #include <ClientLib/Rendering/AtmosphereScatteringPipelinePass.hpp>
-#include <ClientLib/Rendering/SSAOPipelinePass.hpp>
 #include <ClientLib/Systems/AnimationSystem.hpp>
 #include <ClientLib/Systems/LevelOfDetailSystem.hpp>
 #include <ClientLib/Systems/NetworkMovementInterpolationSystem.hpp>
