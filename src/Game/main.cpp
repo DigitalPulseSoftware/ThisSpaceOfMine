@@ -4,6 +4,8 @@
 
 #include <ClientLib/ClientAssetLibraryAppComponent.hpp>
 #include <ClientLib/GpuTransferAppComponent.hpp>
+#include <ClientLib/Logger.hpp>
+#include <CommonLib/Logger.hpp>
 #include <CommonLib/UpdaterAppComponent.hpp>
 #include <Game/GameAppComponent.hpp>
 #include <Game/GameConfigAppComponent.hpp>
@@ -29,6 +31,9 @@ NAZARA_REQUEST_DEDICATED_GPU()
 
 int GameMain(int argc, char* argv[])
 {
+	tsom::SetupSharedLogger(spdlog::default_logger());
+	tsom::SetupClientLogger(spdlog::default_logger());
+
 	// Engine setup
 	Nz::Application<Nz::Graphics, Nz::Physics3D, Nz::Network, Nz::Widgets> app(argc, argv);
 

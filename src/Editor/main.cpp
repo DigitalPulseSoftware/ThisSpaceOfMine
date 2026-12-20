@@ -4,8 +4,11 @@
 
 #include <ClientLib/ClientAssetLibraryAppComponent.hpp>
 #include <ClientLib/GpuTransferAppComponent.hpp>
+#include <ClientLib/Logger.hpp>
+#include <CommonLib/Logger.hpp>
 #include <Editor/EditorAppComponent.hpp>
 #include <Editor/EditorConfigAppComponent.hpp>
+#include <ServerLib/Logger.hpp>
 #include <Nazara/Core/Application.hpp>
 #include <Nazara/Core/EntitySystemAppComponent.hpp>
 #include <Nazara/Core/FilesystemAppComponent.hpp>
@@ -25,6 +28,10 @@ NAZARA_REQUEST_DEDICATED_GPU()
 
 int EditorMain(int argc, char* argv[])
 {
+	tsom::SetupClientLogger(spdlog::default_logger());
+	tsom::SetupSharedLogger(spdlog::default_logger());
+	tsom::SetupServerLogger(spdlog::default_logger());
+
 	// Engine setup
 	Nz::Application<Nz::Graphics, Nz::Physics3D, Nz::Widgets> app(argc, argv);
 

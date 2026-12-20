@@ -5,12 +5,14 @@
 #include <CommonLib/BlockLibrary.hpp>
 #include <CommonLib/HealthCheckerAppComponent.hpp>
 #include <CommonLib/InternalConstants.hpp>
+#include <CommonLib/Logger.hpp>
 #include <CommonLib/UpdaterAppComponent.hpp>
 #include <CommonLib/Utility/JsonSerialization.hpp>
 #include <Server/ServerConfigAppComponent.hpp>
 #include <Server/ServerConfigs.hpp>
 #include <Server/ServerUpdateAppComponent.hpp>
 #include <ServerLib/ChunkProcessorLibraryAppComponent.hpp>
+#include <ServerLib/Logger.hpp>
 #include <ServerLib/PlayerTokenAppComponent.hpp>
 #include <ServerLib/ServerInstanceAppComponent.hpp>
 #include <ServerLib/Session/InitialSessionHandler.hpp>
@@ -29,6 +31,9 @@
 
 int ServerMain(int argc, char* argv[])
 {
+	tsom::SetupSharedLogger(spdlog::default_logger());
+	tsom::SetupServerLogger(spdlog::default_logger());
+
 	Nz::Application<Nz::Core, Nz::Physics3D, Nz::Network> app(argc, argv);
 
 	app.AddComponent<Nz::SignalHandlerAppComponent>();

@@ -11,7 +11,7 @@
 #include <exception>
 
 #ifdef NAZARA_PLATFORM_WINDOWS
-#include <Windows.h>
+#include <spdlog/sinks/msvc_sink.h>
 #else
 #include <sys/stat.h>
 #include <unistd.h>
@@ -30,6 +30,10 @@ int TSOMEntry(int argc, char* argv[], int(*mainFunc)(int argc, char* argv[]))
 #endif
 
 	std::setvbuf(stdout, nullptr, _IOLBF, buffSize);
+
+#ifdef NAZARA_PLATFORM_WINDOWS
+	spdlog::default_logger()->sinks().push_back(std::make_shared<spdlog::sinks::msvc_sink_mt>());
+#endif
 
 	spdlog::info("TSOM {0}.{1}.{2} {3} ({4}) - {5}", tsom::GameMajorVersion, tsom::GameMinorVersion, tsom::GamePatchVersion, tsom::BuildBranch, tsom::BuildCommit, tsom::BuildCommitDate);
 
