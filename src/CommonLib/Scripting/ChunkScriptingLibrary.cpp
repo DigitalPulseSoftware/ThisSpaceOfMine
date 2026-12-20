@@ -130,9 +130,9 @@ namespace tsom
 						*blockIndexPtr++ = EmptyBlockIndex;
 				});
 			}),
-			"UpdateBlock", LuaFunction([](Chunk& chunk, const Nz::Vector3ui& chunkIndices, BlockIndex blockIndex)
+			"UpdateBlock", LuaFunction([](ChunkReadWriteLockHolder& lock, const Nz::Vector3ui& chunkIndices, BlockIndex blockIndex)
 			{
-				chunk.UpdateBlock(chunkIndices, blockIndex);
+				lock.chunk->UpdateBlock(chunkIndices, blockIndex);
 			})
 		);
 

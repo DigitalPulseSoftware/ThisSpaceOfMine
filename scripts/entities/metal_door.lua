@@ -79,16 +79,30 @@ if SERVER then
 		local maxBlockIndices = chunkContainer:GetBlockIndices(maxChunkIndices, maxChunk:ComputeCoordinates(maxPos))
 		local minBlockIndices = chunkContainer:GetBlockIndices(minChunkIndices, minChunk:ComputeCoordinates(minPos))
 
+		local modifiedChunks = {}
 		for z = minBlockIndices.z, maxBlockIndices.z do
 			for y = minBlockIndices.y, maxBlockIndices.y do
 				for x = minBlockIndices.x, maxBlockIndices.x do
 					local chunkIndices, localIndices = chunkContainer:GetChunkIndicesByBlockIndices(Vec3(x, y, z))
 					local chunk = chunkContainer:GetChunk(chunkIndices)
 					if chunk then
-						chunk:UpdateBlock(localIndices, block)
+						local chunkChanges = modifiedChunks[chunkIndices]
+						if not chunkChanges then
+							chunkChanges = {chunk = chunk, blockUpdates = {}}
+							modifiedChunks[chunkIndices] = chunkChanges
+						end
+						table.insert(chunkChanges.blockUpdates, {indices = localIndices, block = block})
 					end
 				end
 			end
+		end
+
+		for _, changes in pairs(modifiedChunks) do
+			changes.chunk:LockWrite(function (lockedChunk)
+				for _, update in ipairs(changes.blockUpdates) do
+					lockedChunk:UpdateBlock(update.indices, update.block)
+				end
+			end)
 		end
 	end
 
