@@ -13,6 +13,7 @@ return {
 	},
 	Generator = function (chunk, parameters)
 		local blockType = assert(parameters.BlockType, "missing BlockType property")
+		local offset = parameters.Offset
 		local radius = assert(parameters.Radius, "missing Radius property")
 
 		local planet = chunk:GetContainer()
@@ -28,12 +29,17 @@ return {
 
 		local blockSize = chunk:GetBlockSize()
 
+		-- Check if chunk is affected
+		local chunkPos = planet:GetChunkPosition(chunkIndices)
+		local dist = sdSphere(chunkPos + offset, radius)
+		if dist > chunksize * blockSize * 0.5 then
+			return
+		end
+
 		local content
 		chunk:LockRead(function (lockedChunk)
 			content = lockedChunk:GetContent()
 		end)
-
-		local offset = parameters.Offset
 
 		local blockLocalIndex = 1
 		for z = 0, chunksize - 1 do

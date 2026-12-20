@@ -71,6 +71,13 @@ return {
 		local bigCaveScale = 0.03  -- Other scale unit
 		local stoneScale = 0.35 * baseHeight
 
+		-- Check if chunk is affected
+		local chunkPos = planet:GetChunkPosition(chunkIndices)
+		local dist = sdRoundBox(chunkPos, Vec3(maxHeight), cornerRadius)
+		if dist > chunksize * blockSize * 0.5 then
+			return
+		end
+
 		local content = table.new(chunksize * chunksize * chunksize, 0)
 
 		for z = 0, chunksize - 1 do

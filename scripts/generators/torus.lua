@@ -74,13 +74,20 @@ return {
 		--local maxHeight = (Vec3(chunkcount.x, chunkcount.y, chunkcount.z) + Vec3(1)) / 2
 		--maxHeight = maxHeight * chunksize
 
+		local rotation = Quaternion.AngleAxis(math.rad(parameters.Rotation.y or 0), Vec3(0, 0, 1)) * Quaternion.AngleAxis(math.rad(parameters.Rotation.x or 0), Vec3(1, 0, 0))
+		local offset = parameters.Offset
+
+		-- Check if chunk is affected
+		local chunkPos = planet:GetChunkPosition(chunkIndices)
+		local dist = sdTorus(rotation * chunkPos + offset, Vec2(radius, thickness))
+		if dist > chunksize * blockSize then
+			return
+		end
+
 		local content
 		chunk:LockRead(function (lockedChunk)
 			content = lockedChunk:GetContent()
 		end)
-
-		local rotation = Quaternion.AngleAxis(math.rad(parameters.Rotation.y or 0), Vec3(0, 0, 1)) * Quaternion.AngleAxis(math.rad(parameters.Rotation.x or 0), Vec3(1, 0, 0))
-		local offset = parameters.Offset
 
 		local blockLocalIndex = 1
 		for z = 0, chunksize - 1 do
