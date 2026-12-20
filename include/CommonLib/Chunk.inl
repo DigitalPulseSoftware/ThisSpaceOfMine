@@ -9,6 +9,7 @@ namespace tsom
 {
 	inline Chunk::Chunk(ChunkContainer& owner, const ChunkIndices& indices, const Nz::Vector3ui& size, float cellSize) :
 	m_size(size),
+	m_flags(ChunkFlag::Uninitialized),
 	m_indices(indices),
 	m_owner(owner),
 	m_hasPerFaceCollision(false),

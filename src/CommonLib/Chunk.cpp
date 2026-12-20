@@ -241,6 +241,7 @@ namespace tsom
 		m_activeLayers.clear();
 		m_blocks.clear();
 		m_blocks.shrink_to_fit();
+		m_flags &= ~ChunkFlag::Uninitialized;
 
 		for (auto& layerOpt : m_layers)
 			layerOpt.reset();
@@ -264,6 +265,8 @@ namespace tsom
 	void Chunk::OnChunkReset(Nz::UInt32 previousActiveLayerMask)
 	{
 		assert(HasContent());
+
+		m_flags &= ~ChunkFlag::Uninitialized;
 
 		std::fill(m_blockTypeCount.begin(), m_blockTypeCount.end(), 0);
 

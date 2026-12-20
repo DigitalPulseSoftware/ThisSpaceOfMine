@@ -42,7 +42,7 @@ namespace tsom
 			{
 				container.ForEachChunk([this](const ChunkIndices& /*chunkIndices*/, Chunk& chunk)
 				{
-					if (!chunk.HasContent())
+					if (chunk.HasFlags(ChunkFlag::Uninitialized))
 						chunks.push_back(chunk.shared_from_this());
 				});
 			}
@@ -137,7 +137,7 @@ namespace tsom
 		{
 			container.ForEachChunk([&](const ChunkIndices& /*chunkIndices*/, Chunk& chunk)
 			{
-				if (!chunk.HasContent())
+				if (chunk.HasFlags(ChunkFlag::Uninitialized))
 					chunks.push_back(&chunk);
 			});
 		}

@@ -43,8 +43,9 @@ namespace tsom
 	{
 		PlayerModified, //< Chunk modified by a player
 		SaveToDatabase, //< Chunk pending a save to the database
+		Uninitialized,  //< Chunk was never reset
 
-		Max = SaveToDatabase
+		Max = Uninitialized
 	};
 
 	constexpr bool EnableEnumAsNzFlags(ChunkFlag) { return true; }
