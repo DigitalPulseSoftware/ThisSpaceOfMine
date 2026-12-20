@@ -12,10 +12,12 @@ end
 return {
 	PlanetType = "asteroid",
 	Properties = {
+		Offset = { Type = "float3", Default = Vec3() },
 		Radius = { Type = "float", Default = 50 },
 		Seed = { Type = "integer", Default = 0 }
 	},
 	Generator = function (chunk, properties)
+		local offset = assert(properties.Offset, "missing Offset property")
 		local radius = assert(properties.Radius, "missing Radius property")
 		local seed = assert(properties.Seed, "missing Seed property")
 
@@ -39,7 +41,7 @@ return {
 			for y = 0, chunksize - 1 do
 				for x = 0, chunksize - 1 do
 					local blockPos = GetBlockIndices(chunkIndices, Vec3(x, y, z))
-					local blockPosScaled = blockPos * blockSize
+					local blockPosScaled = blockPos * blockSize + offset
 					local blockPosNorm, distToCenter = blockPosScaled:GetNormal()
 
 					local height = perlin:normalizedOctave3D(blockPosNorm.x * noiseScale, blockPosNorm.y * noiseScale, blockPosNorm.z * noiseScale, 4, 0.1)

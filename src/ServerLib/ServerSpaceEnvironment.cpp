@@ -6,6 +6,7 @@
 #include <CommonLib/InternalConstants.hpp>
 #include <CommonLib/Components/ClassInstanceComponent.hpp>
 #include <CommonLib/Systems/ChunkEntitiesSystem.hpp>
+#include <CommonLib/Utility/RandomNumberGenerator.hpp>
 #include <CommonLib/Utility/SpaceTransformations.hpp>
 #include <ServerLib/Components/NetworkedComponent.hpp>
 #include <ServerLib/Components/ServerEnvironmentSwitchComponent.hpp>
@@ -33,6 +34,8 @@ namespace tsom
 		siv::PerlinNoise asteroidProbabilityNoise;
 		constexpr double NoiseScale = 0.005;
 
+		auto& rng = RandomNumberGenerator::GetThreadGenerator();
+
 		for (std::size_t z = 1; z < SampleSize - 1; ++z)
 		{
 			for (std::size_t y = 1; y < SampleSize - 1; ++y)
@@ -53,7 +56,10 @@ namespace tsom
 						entt::handle entity = CreateEntity();
 						entity.emplace<Nz::NodeComponent>(spawnPosition, Nz::Quaternionf::Identity());
 						entity.emplace<NetworkedComponent>();
-						entity.emplace<ClassInstanceComponent>(asteroidEntityClass);
+
+						auto& asteroidInstance = entity.emplace<ClassInstanceComponent>(asteroidEntityClass);
+						asteroidInstance.UpdateProperty<EntityPropertyType::Float>("Radius", EntityPropertyFloatValue(rng.RandomFloat<float>(2.0f, 16.0f)));
+						asteroidInstance.UpdateProperty<EntityPropertyType::Integer>("Seed", EntityPropertyIntegerValue(rng.RandomInteger<Nz::Int64>(0, 0xFFFFFFFF)));
 
 						asteroidEntityClass->InitAndActivateEntity(entity);
 					}

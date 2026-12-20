@@ -164,16 +164,21 @@ namespace tsom
 
 	void Asteroid::GenerateChunks(const ChunkProcessor& processor)
 	{
-		std::unordered_map<std::string, EntityProperty> generatorProperties;
-		generatorProperties["Radius"] = EntityPropertySingleValue<EntityPropertyType::Float>(m_radius);
-		generatorProperties["Seed"] = EntityPropertySingleValue<EntityPropertyType::Integer>(m_seed);
-
 		Nz::Vector3ui chunkCount((static_cast<unsigned int>((m_radius * 3.0 + 1.0) / m_tileSize) + ChunkSize - 1) / ChunkSize);
 
 		ClearChunks();
 		AddChunks(chunkCount);
 
 		auto& taskScheduler = m_app.GetComponent<Nz::TaskSchedulerAppComponent>();
+
+		Nz::Vector3f posOffset;
+		for (std::size_t i = 0; i < 3; ++i)
+			posOffset[i] = chunkCount[i] % 2 == 0 ? m_tileSize * ChunkSize * 0.5 : 0;
+
+		std::unordered_map<std::string, EntityProperty> generatorProperties;
+		generatorProperties["Offset"] = EntityPropertyFloat3Value(posOffset);
+		generatorProperties["Radius"] = EntityPropertyFloatValue(m_radius);
+		generatorProperties["Seed"] = EntityPropertyIntegerValue(m_seed);
 
 		auto generator = std::make_shared<ChunkGenerator>();
 		generator->AddPass(processor.shared_from_this(), std::move(generatorProperties));
