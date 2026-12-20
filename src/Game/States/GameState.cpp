@@ -1617,8 +1617,8 @@ namespace tsom
 			Nz::UInt32 healthPropertyIndex = playerInstance.FindPropertyIndex("health");
 			Nz::UInt32 oxygenPropertyIndex = playerInstance.FindPropertyIndex("oxygen");
 
-			auto healthValue = std::get<EntityPropertySingleValue<EntityPropertyType::Integer>>(playerInstance.GetProperty(healthPropertyIndex));
-			auto oxygenValue = std::get<EntityPropertySingleValue<EntityPropertyType::Integer>>(playerInstance.GetProperty(oxygenPropertyIndex));
+			auto healthValue = std::get<EntityPropertyIntegerValue>(playerInstance.GetProperty(healthPropertyIndex));
+			auto oxygenValue = std::get<EntityPropertyIntegerValue>(playerInstance.GetProperty(oxygenPropertyIndex));
 
 			richTextBuilder << Nz::Color::Yellow() << "Status: " << Nz::Color::White() << fmt::format("{}%", *healthValue);
 			richTextBuilder << Nz::Color::White() << " - ";

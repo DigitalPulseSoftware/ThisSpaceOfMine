@@ -27,17 +27,17 @@ namespace tsom
 	{
 		registry.RegisterClass(EntityClass("round_planet", {
 			{
-				EntityClass::Property { .name = "BlockSize",                     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(1.f),                                     .isNetworked = true },
-				EntityClass::Property { .name = "Gravity",                       .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(9.81f),                                   .isNetworked = true },
-				EntityClass::Property { .name = "Radius",                        .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(100.f),                                   .isNetworked = true },
-				EntityClass::Property { .name = "Seed",                          .type = EntityPropertyType::Integer,     .defaultValue = EntityPropertySingleValue<EntityPropertyType::Integer>(0),                                     .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.Shape",              .type = EntityPropertyType::String,      .defaultValue = EntityPropertySingleValue<EntityPropertyType::String>("RoundCube"),                            .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.ShapeSettings",      .type = EntityPropertyType::Float4,      .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float4>(Nz::Vector4f(60.f, 60.f, 60.f, 16.f)),   .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.MaxHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(192.f),                                   .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.ScatteringStrength", .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(1.f),                                     .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.WaveLengths",        .type = EntityPropertyType::Float3,      .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float3>(Nz::Vector3f(700.f, 530.f, 440.f)),      .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.MieHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(5.f),                                     .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.DensityFalloff",     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(20.f),                                    .isNetworked = true },
+				EntityClass::Property { .name = "BlockSize",                     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(1.f),                                     .isNetworked = true },
+				EntityClass::Property { .name = "Gravity",                       .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(9.81f),                                   .isNetworked = true },
+				EntityClass::Property { .name = "Radius",                        .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(100.f),                                   .isNetworked = true },
+				EntityClass::Property { .name = "Seed",                          .type = EntityPropertyType::Integer,     .defaultValue = EntityPropertyIntegerValue(0),                                     .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.Shape",              .type = EntityPropertyType::String,      .defaultValue = EntityPropertyStringValue("RoundCube"),                            .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.ShapeSettings",      .type = EntityPropertyType::Float4,      .defaultValue = EntityPropertyFloat4Value(Nz::Vector4f(60.f, 60.f, 60.f, 16.f)),   .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.MaxHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(192.f),                                   .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.ScatteringStrength", .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(1.f),                                     .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.WaveLengths",        .type = EntityPropertyType::Float3,      .defaultValue = EntityPropertyFloat3Value(Nz::Vector3f(700.f, 530.f, 440.f)),      .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.MieHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(5.f),                                     .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.DensityFalloff",     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(20.f),                                    .isNetworked = true },
 			}
 		},
 		{
@@ -58,17 +58,17 @@ namespace tsom
 
 		registry.RegisterClass(EntityClass("round_cube_planet", {
 			{
-				EntityClass::Property { .name = "BlockSize",                     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(1.f),                                     .isNetworked = true },
-				EntityClass::Property { .name = "CornerRadius",                  .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(16.f),                                    .isNetworked = true },
-				EntityClass::Property { .name = "Gravity",                       .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(9.81f),                                   .isNetworked = true },
-				EntityClass::Property { .name = "Seed",                          .type = EntityPropertyType::Integer,     .defaultValue = EntityPropertySingleValue<EntityPropertyType::Integer>(0),                                     .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.Shape",              .type = EntityPropertyType::String,      .defaultValue = EntityPropertySingleValue<EntityPropertyType::String>("RoundCube"),                            .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.ShapeSettings",      .type = EntityPropertyType::Float4,      .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float4>(Nz::Vector4f(60.f, 60.f, 60.f, 16.f)),   .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.MaxHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(192.f),                                   .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.ScatteringStrength", .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(1.f),                                     .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.WaveLengths",        .type = EntityPropertyType::Float3,      .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float3>(Nz::Vector3f(700.f, 530.f, 440.f)),      .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.MieHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(5.f),                                     .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.DensityFalloff",     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(20.f),                                    .isNetworked = true },
+				EntityClass::Property { .name = "BlockSize",                     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(1.f),                                     .isNetworked = true },
+				EntityClass::Property { .name = "CornerRadius",                  .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(16.f),                                    .isNetworked = true },
+				EntityClass::Property { .name = "Gravity",                       .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(9.81f),                                   .isNetworked = true },
+				EntityClass::Property { .name = "Seed",                          .type = EntityPropertyType::Integer,     .defaultValue = EntityPropertyIntegerValue(0),                                     .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.Shape",              .type = EntityPropertyType::String,      .defaultValue = EntityPropertyStringValue("RoundCube"),                            .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.ShapeSettings",      .type = EntityPropertyType::Float4,      .defaultValue = EntityPropertyFloat4Value(Nz::Vector4f(60.f, 60.f, 60.f, 16.f)),   .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.MaxHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(192.f),                                   .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.ScatteringStrength", .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(1.f),                                     .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.WaveLengths",        .type = EntityPropertyType::Float3,      .defaultValue = EntityPropertyFloat3Value(Nz::Vector3f(700.f, 530.f, 440.f)),      .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.MieHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(5.f),                                     .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.DensityFalloff",     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(20.f),                                    .isNetworked = true },
 			}
 		},
 		{
@@ -89,18 +89,18 @@ namespace tsom
 
 		registry.RegisterClass(EntityClass("torus_planet", {
 			{
-				EntityClass::Property { .name = "BlockSize",                     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(1.f),                                     .isNetworked = true },
-				EntityClass::Property { .name = "Radius",                        .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(80.f),                                    .isNetworked = true },
-				EntityClass::Property { .name = "Thickness",                     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(20.f),                                    .isNetworked = true },
-				EntityClass::Property { .name = "Gravity",                       .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(9.81f),                                   .isNetworked = true },
-				EntityClass::Property { .name = "Seed",                          .type = EntityPropertyType::Integer,     .defaultValue = EntityPropertySingleValue<EntityPropertyType::Integer>(0),                                     .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.Shape",              .type = EntityPropertyType::String,      .defaultValue = EntityPropertySingleValue<EntityPropertyType::String>("RoundCube"),                            .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.ShapeSettings",      .type = EntityPropertyType::Float4,      .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float4>(Nz::Vector4f(60.f, 60.f, 60.f, 16.f)),   .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.MaxHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(192.f),                                   .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.ScatteringStrength", .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(1.f),                                     .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.WaveLengths",        .type = EntityPropertyType::Float3,      .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float3>(Nz::Vector3f(700.f, 530.f, 440.f)),      .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.MieHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(5.f),                                     .isNetworked = true },
-				EntityClass::Property { .name = "Atmosphere.DensityFalloff",     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(20.f),                                    .isNetworked = true },
+				EntityClass::Property { .name = "BlockSize",                     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(1.f),                                     .isNetworked = true },
+				EntityClass::Property { .name = "Radius",                        .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(80.f),                                    .isNetworked = true },
+				EntityClass::Property { .name = "Thickness",                     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(20.f),                                    .isNetworked = true },
+				EntityClass::Property { .name = "Gravity",                       .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(9.81f),                                   .isNetworked = true },
+				EntityClass::Property { .name = "Seed",                          .type = EntityPropertyType::Integer,     .defaultValue = EntityPropertyIntegerValue(0),                                     .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.Shape",              .type = EntityPropertyType::String,      .defaultValue = EntityPropertyStringValue("RoundCube"),                            .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.ShapeSettings",      .type = EntityPropertyType::Float4,      .defaultValue = EntityPropertyFloat4Value(Nz::Vector4f(60.f, 60.f, 60.f, 16.f)),   .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.MaxHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(192.f),                                   .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.ScatteringStrength", .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(1.f),                                     .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.WaveLengths",        .type = EntityPropertyType::Float3,      .defaultValue = EntityPropertyFloat3Value(Nz::Vector3f(700.f, 530.f, 440.f)),      .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.MieHeight",          .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(5.f),                                     .isNetworked = true },
+				EntityClass::Property { .name = "Atmosphere.DensityFalloff",     .type = EntityPropertyType::Float,       .defaultValue = EntityPropertyFloatValue(20.f),                                    .isNetworked = true },
 			}
 		},
 		{
@@ -121,7 +121,7 @@ namespace tsom
 
 		registry.RegisterClass(EntityClass("ship", {
 			{
-				EntityClass::Property { .name = "CellSize", .type = EntityPropertyType::Float, .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(1.f), .isNetworked = true }
+				EntityClass::Property { .name = "CellSize", .type = EntityPropertyType::Float, .defaultValue = EntityPropertyFloatValue(1.f), .isNetworked = true }
 			}
 		},
 		{
@@ -138,9 +138,9 @@ namespace tsom
 
 		registry.RegisterClass(EntityClass("asteroid", {
 			{
-				EntityClass::Property { .name = "BlockSize", .type = EntityPropertyType::Float,   .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(0.5f), .isNetworked = true },
-				EntityClass::Property { .name = "Radius",    .type = EntityPropertyType::Float,   .defaultValue = EntityPropertySingleValue<EntityPropertyType::Float>(8.f),  .isNetworked = true },
-				EntityClass::Property { .name = "Seed",      .type = EntityPropertyType::Integer, .defaultValue = EntityPropertySingleValue<EntityPropertyType::Integer>(0),  .isNetworked = true }
+				EntityClass::Property { .name = "BlockSize", .type = EntityPropertyType::Float,   .defaultValue = EntityPropertyFloatValue(0.5f), .isNetworked = true },
+				EntityClass::Property { .name = "Radius",    .type = EntityPropertyType::Float,   .defaultValue = EntityPropertyFloatValue(8.f),  .isNetworked = true },
+				EntityClass::Property { .name = "Seed",      .type = EntityPropertyType::Integer, .defaultValue = EntityPropertyIntegerValue(0),  .isNetworked = true }
 			}
 		},
 		{

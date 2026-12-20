@@ -796,7 +796,7 @@ namespace tsom
 		if (!playerEntity)
 			return; //< player is either dead or not spawned yet
 
-		using BoolProperty = EntityPropertySingleValue<EntityPropertyType::Bool>;
+		using BoolProperty = EntityPropertyBoolValue;
 
 		//if (std::get<BoolProperty>(entityInstance.GetProperty(flashlightProperty)).value)
 

@@ -42,7 +42,7 @@ namespace tsom
 		{
 			auto& playerInstance = playerEntity.get<ClassInstanceComponent>();
 
-			auto oxygenValue = std::get<EntityPropertySingleValue<EntityPropertyType::Integer>>(playerInstance.GetProperty(oxygenIndex));
+			auto oxygenValue = std::get<EntityPropertyIntegerValue>(playerInstance.GetProperty(oxygenIndex));
 			if (*oxygenValue > 0)
 			{
 				*oxygenValue = std::max<Nz::Int64>(*oxygenValue - 10, 0);
@@ -50,7 +50,7 @@ namespace tsom
 			}
 			else
 			{
-				auto healthValue = std::get<EntityPropertySingleValue<EntityPropertyType::Integer>>(playerInstance.GetProperty(healthIndex));
+				auto healthValue = std::get<EntityPropertyIntegerValue>(playerInstance.GetProperty(healthIndex));
 				*healthValue = std::max<Nz::Int64>(*healthValue - 10, 0);
 
 				playerInstance.UpdateProperty(healthIndex, healthValue);
@@ -72,7 +72,7 @@ namespace tsom
 		{
 			auto& playerInstance = playerEntity.get<ClassInstanceComponent>();
 
-			auto oxygenValue = std::get<EntityPropertySingleValue<EntityPropertyType::Integer>>(playerInstance.GetProperty(oxygenIndex));
+			auto oxygenValue = std::get<EntityPropertyIntegerValue>(playerInstance.GetProperty(oxygenIndex));
 			if (*oxygenValue < 100)
 			{
 				*oxygenValue = std::min<Nz::Int64>(*oxygenValue + 10, 100);

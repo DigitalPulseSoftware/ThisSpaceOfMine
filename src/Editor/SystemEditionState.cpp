@@ -527,7 +527,7 @@ namespace tsom
 							NazaraAssert(shapeSettingsIndex != planetClassInstance.InvalidIndex);
 
 							const std::string& atmosphereShape = planetClassInstance.GetProperty<EntityPropertyType::String>(shapeIndex);
-							Nz::Vector4f shapeSettings = std::get<EntityPropertySingleValue<EntityPropertyType::Float4>>(property);
+							Nz::Vector4f shapeSettings = std::get<EntityPropertyFloat4Value>(property);
 
 							// TODO: Switch to an atmosphere shape table
 							bool changed = false;
@@ -571,7 +571,7 @@ namespace tsom
 									editionFinished = true;
 							}
 
-							return { changed ? std::optional<EntityProperty>(EntityPropertySingleValue<EntityPropertyType::Float4>(shapeSettings)) : std::nullopt, editionFinished};
+							return { changed ? std::optional<EntityProperty>(EntityPropertyFloat4Value(shapeSettings)) : std::nullopt, editionFinished};
 						}
 					}}},
 					{"Atmosphere.WaveLengths", { .category = "Atmosphere", .label = "Wavelengths", .constraint = DragFloat{ .min = 0.0f, .max = Nz::Infinity(), .step = 0.1f } } },
@@ -603,26 +603,26 @@ namespace tsom
 						{
 							case EntityPropertyType::Bool:
 							{
-								bool value = std::get<EntityPropertySingleValue<EntityPropertyType::Bool>>(planetProperties[propertyIndex]);
+								bool value = std::get<EntityPropertyBoolValue>(planetProperties[propertyIndex]);
 								if (ImGui::Checkbox(label.data(), &value))
-									PushAction<UpdatePlanetPropertyAction>(m_actionIndex++, planetEntry.planetData.uniqueId, property.name, EntityPropertySingleValue<EntityPropertyType::Bool>(value));
+									PushAction<UpdatePlanetPropertyAction>(m_actionIndex++, planetEntry.planetData.uniqueId, property.name, EntityPropertyBoolValue(value));
 
 								break;
 							}
 
 							case EntityPropertyType::Float:
 							{
-								float value = std::get<EntityPropertySingleValue<EntityPropertyType::Float>>(planetProperties[propertyIndex]);
+								float value = std::get<EntityPropertyFloatValue>(planetProperties[propertyIndex]);
 
 								if (const DragFloat* dragFloat = metadata ? std::get_if<DragFloat>(&metadata->constraint) : nullptr)
 								{
 									if (ImGui::DragFloat(label.data(), &value, dragFloat->step, dragFloat->min, dragFloat->max))
-										PushAction<UpdatePlanetPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, property.name, EntityPropertySingleValue<EntityPropertyType::Float>(value));
+										PushAction<UpdatePlanetPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, property.name, EntityPropertyFloatValue(value));
 								}
 								else
 								{
 									if (ImGui::InputFloat(label.data(), &value))
-										PushAction<UpdatePlanetPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, property.name, EntityPropertySingleValue<EntityPropertyType::Float>(value));
+										PushAction<UpdatePlanetPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, property.name, EntityPropertyFloatValue(value));
 								}
 
 								if (ImGui::IsItemDeactivatedAfterEdit())
@@ -633,17 +633,17 @@ namespace tsom
 
 							case EntityPropertyType::Float2:
 							{
-								Nz::Vector2f value = std::get<EntityPropertySingleValue<EntityPropertyType::Float2>>(planetProperties[propertyIndex]);
+								Nz::Vector2f value = std::get<EntityPropertyFloat2Value>(planetProperties[propertyIndex]);
 
 								if (const DragFloat* dragFloat = metadata ? std::get_if<DragFloat>(&metadata->constraint) : nullptr)
 								{
 									if (ImGui::DragFloat2(label.data(), &value.x, dragFloat->step, dragFloat->min, dragFloat->max))
-										PushAction<UpdatePlanetPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, property.name, EntityPropertySingleValue<EntityPropertyType::Float2>(value));
+										PushAction<UpdatePlanetPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, property.name, EntityPropertyFloat2Value(value));
 								}
 								else
 								{
 									if (ImGui::InputFloat2(label.data(), &value.x))
-										PushAction<UpdatePlanetPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, property.name, EntityPropertySingleValue<EntityPropertyType::Float2>(value));
+										PushAction<UpdatePlanetPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, property.name, EntityPropertyFloat2Value(value));
 								}
 
 								if (ImGui::IsItemDeactivatedAfterEdit())
@@ -654,17 +654,17 @@ namespace tsom
 
 							case EntityPropertyType::Float3:
 							{
-								Nz::Vector3f value = std::get<EntityPropertySingleValue<EntityPropertyType::Float3>>(planetProperties[propertyIndex]);
+								Nz::Vector3f value = std::get<EntityPropertyFloat3Value>(planetProperties[propertyIndex]);
 
 								if (const DragFloat* dragFloat = metadata ? std::get_if<DragFloat>(&metadata->constraint) : nullptr)
 								{
 									if (ImGui::DragFloat3(label.data(), &value.x, dragFloat->step, dragFloat->min, dragFloat->max))
-										PushAction<UpdatePlanetPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, property.name, EntityPropertySingleValue<EntityPropertyType::Float3>(value));
+										PushAction<UpdatePlanetPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, property.name, EntityPropertyFloat3Value(value));
 								}
 								else
 								{
 									if (ImGui::InputFloat3(label.data(), &value.x))
-										PushAction<UpdatePlanetPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, property.name, EntityPropertySingleValue<EntityPropertyType::Float3>(value));
+										PushAction<UpdatePlanetPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, property.name, EntityPropertyFloat3Value(value));
 								}
 
 								if (ImGui::IsItemDeactivatedAfterEdit())
@@ -675,9 +675,9 @@ namespace tsom
 
 							case EntityPropertyType::Integer:
 							{
-								Nz::Int64 value = std::get<EntityPropertySingleValue<EntityPropertyType::Integer>>(planetProperties[propertyIndex]);
+								Nz::Int64 value = std::get<EntityPropertyIntegerValue>(planetProperties[propertyIndex]);
 								if (ImGui::InputScalar(label.data(), ImGuiDataType_S64, &value))
-									PushAction<UpdatePlanetPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, property.name, EntityPropertySingleValue<EntityPropertyType::Integer>(value));
+									PushAction<UpdatePlanetPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, property.name, EntityPropertyIntegerValue(value));
 
 								if (ImGui::IsItemDeactivatedAfterEdit())
 									m_actionIndex++;
@@ -687,7 +687,7 @@ namespace tsom
 
 							case EntityPropertyType::String:
 							{
-								const std::string& value = std::get<EntityPropertySingleValue<EntityPropertyType::String>>(planetProperties[propertyIndex]);
+								const std::string& value = std::get<EntityPropertyStringValue>(planetProperties[propertyIndex]);
 
 								if (const EnumString* enumString = metadata ? std::get_if<EnumString>(&metadata->constraint) : nullptr)
 								{
@@ -698,7 +698,7 @@ namespace tsom
 											bool isSelected = (value == entry.value);
 
 											if (ImGui::Selectable(entry.label.data(), &isSelected))
-												PushAction<UpdatePlanetPropertyAction>(m_actionIndex++, planetEntry.planetData.uniqueId, property.name, EntityPropertySingleValue<EntityPropertyType::String>(std::string(entry.value)));
+												PushAction<UpdatePlanetPropertyAction>(m_actionIndex++, planetEntry.planetData.uniqueId, property.name, EntityPropertyStringValue(std::string(entry.value)));
 
 											if (isSelected)
 												ImGui::SetItemDefaultFocus();
@@ -712,7 +712,7 @@ namespace tsom
 									const std::string& currentValue = planetClassInstance.GetProperty<EntityPropertyType::String>(propertyIndex);
 									InputText(label.data(), currentValue, [&](const std::string& newValue)
 									{
-										PushAction<UpdatePlanetPropertyAction>(m_actionIndex++, planetEntry.planetData.uniqueId, property.name, EntityPropertySingleValue<EntityPropertyType::String>(newValue));
+										PushAction<UpdatePlanetPropertyAction>(m_actionIndex++, planetEntry.planetData.uniqueId, property.name, EntityPropertyStringValue(newValue));
 									});
 								}
 
@@ -810,54 +810,54 @@ namespace tsom
 							{
 								[&](const ChunkProcessor::BlockTypeProperty& /*blockTypeProperty*/)
 								{
-									const std::string& blockName = std::get<EntityPropertySingleValue<EntityPropertyType::String>>(generatorEntry.propertyValues[property.name]);
+									const std::string& blockName = std::get<EntityPropertyStringValue>(generatorEntry.propertyValues[property.name]);
 									InputText(property.name.c_str(), blockName, [&](const std::string& newValue)
 									{
 										BlockIndex newBlockIndex = m_blockLibrary.GetBlockIndex(newValue);
 										if (newBlockIndex != InvalidBlockIndex)
-											PushAction<UpdateGeneratorPropertyAction>(m_actionIndex++, planetEntry.planetData.uniqueId, generatorIndex, property.name, EntityPropertySingleValue<EntityPropertyType::String>(newValue));
+											PushAction<UpdateGeneratorPropertyAction>(m_actionIndex++, planetEntry.planetData.uniqueId, generatorIndex, property.name, EntityPropertyStringValue(newValue));
 										else
 											spdlog::error("invalid block \"{}\"", newValue);
 									});
 								},
 								[&](const ChunkProcessor::BooleanProperty& /*booleanProperty*/)
 								{
-									bool value = std::get<EntityPropertySingleValue<EntityPropertyType::Bool>>(generatorEntry.propertyValues[property.name]);
+									bool value = std::get<EntityPropertyBoolValue>(generatorEntry.propertyValues[property.name]);
 									if (ImGui::Checkbox(property.name.c_str(), &value))
-										PushAction<UpdateGeneratorPropertyAction>(m_actionIndex++, planetEntry.planetData.uniqueId, generatorIndex, property.name, EntityPropertySingleValue<EntityPropertyType::Bool>(value));
+										PushAction<UpdateGeneratorPropertyAction>(m_actionIndex++, planetEntry.planetData.uniqueId, generatorIndex, property.name, EntityPropertyBoolValue(value));
 								},
 								[&](const ChunkProcessor::FloatProperty& /*floatProperty*/)
 								{
-									float value = std::get<EntityPropertySingleValue<EntityPropertyType::Float>>(generatorEntry.propertyValues[property.name]);
+									float value = std::get<EntityPropertyFloatValue>(generatorEntry.propertyValues[property.name]);
 									if (ImGui::InputFloat(property.name.c_str(), &value))
-										PushAction<UpdateGeneratorPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, generatorIndex, property.name, EntityPropertySingleValue<EntityPropertyType::Float>(value));
+										PushAction<UpdateGeneratorPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, generatorIndex, property.name, EntityPropertyFloatValue(value));
 
 									if (ImGui::IsItemDeactivatedAfterEdit())
 										m_actionIndex++;
 								},
 								[&](const ChunkProcessor::Float2Property& /*float2Property*/)
 								{
-									Nz::Vector2f value = std::get<EntityPropertySingleValue<EntityPropertyType::Float2>>(generatorEntry.propertyValues[property.name]);
+									Nz::Vector2f value = std::get<EntityPropertyFloat2Value>(generatorEntry.propertyValues[property.name]);
 									if (ImGui::InputFloat2(property.name.c_str(), &value.x))
-										PushAction<UpdateGeneratorPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, generatorIndex, property.name, EntityPropertySingleValue<EntityPropertyType::Float2>(value));
+										PushAction<UpdateGeneratorPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, generatorIndex, property.name, EntityPropertyFloat2Value(value));
 
 									if (ImGui::IsItemDeactivatedAfterEdit())
 										m_actionIndex++;
 								},
 								[&](const ChunkProcessor::Float3Property& /*float3Property*/)
 								{
-									Nz::Vector3f value = std::get<EntityPropertySingleValue<EntityPropertyType::Float3>>(generatorEntry.propertyValues[property.name]);
+									Nz::Vector3f value = std::get<EntityPropertyFloat3Value>(generatorEntry.propertyValues[property.name]);
 									if (ImGui::InputFloat3(property.name.c_str(), &value.x))
-										PushAction<UpdateGeneratorPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, generatorIndex, property.name, EntityPropertySingleValue<EntityPropertyType::Float3>(value));
+										PushAction<UpdateGeneratorPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, generatorIndex, property.name, EntityPropertyFloat3Value(value));
 
 									if (ImGui::IsItemDeactivatedAfterEdit())
 										m_actionIndex++;
 								},
 								[&](const ChunkProcessor::IntegerProperty& /*integerProperty*/)
 								{
-									Nz::Int64 value = std::get<EntityPropertySingleValue<EntityPropertyType::Integer>>(generatorEntry.propertyValues[property.name]);
+									Nz::Int64 value = std::get<EntityPropertyIntegerValue>(generatorEntry.propertyValues[property.name]);
 									if (ImGui::InputScalar(property.name.c_str(), ImGuiDataType_S64, &value))
-										PushAction<UpdateGeneratorPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, generatorIndex, property.name, EntityPropertySingleValue<EntityPropertyType::Integer>(value));
+										PushAction<UpdateGeneratorPropertyAction>(m_actionIndex, planetEntry.planetData.uniqueId, generatorIndex, property.name, EntityPropertyIntegerValue(value));
 
 									if (ImGui::IsItemDeactivatedAfterEdit())
 										m_actionIndex++;

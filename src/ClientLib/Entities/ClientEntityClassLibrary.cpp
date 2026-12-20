@@ -24,7 +24,7 @@ namespace tsom
 		Nz::UInt32 flashlightProperty = entityInstance.FindPropertyIndex("flashlight");
 		NazaraAssert(flashlightProperty != entityInstance.InvalidIndex);
 
-		using BoolProperty = EntityPropertySingleValue<EntityPropertyType::Bool>;
+		using BoolProperty = EntityPropertyBoolValue;
 
 		if (std::get<BoolProperty>(entityInstance.GetProperty(flashlightProperty)).value)
 			OnPlayerFlashLightEnabled(entity, true);

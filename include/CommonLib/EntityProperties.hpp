@@ -108,6 +108,12 @@ namespace tsom
 		UnderlyingType value;
 	};
 
+#define TSOM_ENTITYPROPERTYTYPE(V, T, IT) \
+	using EntityProperty##T##Value = EntityPropertySingleValue<EntityPropertyType::T>; \
+	using EntityProperty##T##Values = EntityPropertyArrayValue<EntityPropertyType::T>;
+
+#include <CommonLib/EntityPropertyList.hpp>
+
 	using EntityProperty = std::variant<
 #define TSOM_ENTITYPROPERTYTYPE_LAST(V, T, IT) EntityPropertySingleValue<EntityPropertyType:: T>, EntityPropertyArrayValue<EntityPropertyType:: T>
 #define TSOM_ENTITYPROPERTYTYPE(V, T, IT) TSOM_ENTITYPROPERTYTYPE_LAST(V, T, IT),

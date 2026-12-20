@@ -34,27 +34,27 @@ namespace tsom
 			{
 				[&](const ChunkProcessor::BlockTypeProperty& blockTypeProperty)
 				{
-					propertyValues[property.name] = EntityPropertySingleValue<EntityPropertyType::String>(value ? value->get<std::string>() : blockTypeProperty.defaultValue);
+					propertyValues[property.name] = EntityPropertyStringValue(value ? value->get<std::string>() : blockTypeProperty.defaultValue);
 				},
 				[&](const ChunkProcessor::BooleanProperty& boolProperty)
 				{
-					propertyValues[property.name] = EntityPropertySingleValue<EntityPropertyType::Bool>(value ? value->get<bool>() : boolProperty.defaultValue);
+					propertyValues[property.name] = EntityPropertyBoolValue(value ? value->get<bool>() : boolProperty.defaultValue);
 				},
 				[&](const ChunkProcessor::FloatProperty& floatProperty)
 				{
-					propertyValues[property.name] = EntityPropertySingleValue<EntityPropertyType::Float>(value ? value->get<float>() : floatProperty.defaultValue);
+					propertyValues[property.name] = EntityPropertyFloatValue(value ? value->get<float>() : floatProperty.defaultValue);
 				},
 				[&](const ChunkProcessor::Float2Property& float2Property)
 				{
-					propertyValues[property.name] = EntityPropertySingleValue<EntityPropertyType::Float2>(value ? value->get<Nz::Vector2f>() : float2Property.defaultValue);
+					propertyValues[property.name] = EntityPropertyFloat2Value(value ? value->get<Nz::Vector2f>() : float2Property.defaultValue);
 				},
 				[&](const ChunkProcessor::Float3Property& float3Property)
 				{
-					propertyValues[property.name] = EntityPropertySingleValue<EntityPropertyType::Float3>(value ? value->get<Nz::Vector3f>() : float3Property.defaultValue);
+					propertyValues[property.name] = EntityPropertyFloat3Value(value ? value->get<Nz::Vector3f>() : float3Property.defaultValue);
 				},
 				[&](const ChunkProcessor::IntegerProperty& integerProperty)
 				{
-					propertyValues[property.name] = EntityPropertySingleValue<EntityPropertyType::Integer>(value ? value->get<Nz::Int64>() : integerProperty.defaultValue);
+					propertyValues[property.name] = EntityPropertyIntegerValue(value ? value->get<Nz::Int64>() : integerProperty.defaultValue);
 				}
 			}, property.propertyData);
 		}
