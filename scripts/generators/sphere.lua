@@ -31,8 +31,10 @@ return {
 
 		-- Check if chunk is affected
 		local chunkPos = planet:GetChunkPosition(chunkIndices)
-		local dist = sdSphere(chunkPos + offset, radius)
-		if dist > chunksize * blockSize * 0.5 then
+		local dist = sdSphere(chunkPos - offset, radius)
+
+		-- sqrt(2) because we're checking distance between the sphere center and the chunk center
+		if dist * math.sqrt(2) > chunksize * blockSize then
 			return
 		end
 
@@ -46,7 +48,7 @@ return {
 			for y = 0, chunksize - 1 do
 				for x = 0, chunksize - 1 do
 					local blockPos = planet:GetBlockIndices(chunkIndices, Vec3(x, y, z))
-					local blockPosScaled = blockPos * blockSize + offset
+					local blockPosScaled = blockPos * blockSize - offset
 
 					local dist = sdSphere(blockPosScaled, radius)
 					if dist < 0 then

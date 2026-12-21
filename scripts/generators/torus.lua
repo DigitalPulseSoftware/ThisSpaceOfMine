@@ -79,7 +79,7 @@ return {
 
 		-- Check if chunk is affected
 		local chunkPos = planet:GetChunkPosition(chunkIndices)
-		local dist = sdTorus(rotation * chunkPos + offset, Vec2(radius, thickness))
+		local dist = sdTorus(rotation * chunkPos - offset, Vec2(radius, thickness))
 		if dist > chunksize * blockSize then
 			return
 		end
@@ -154,7 +154,7 @@ return {
 						end
 					end]]
 
-					blockPosScaled = rotation * blockPosScaled + offset
+					blockPosScaled = rotation * blockPosScaled - offset
 
 					local dist = sdTorus(blockPosScaled, Vec2(radius, thickness))
 					if dist < 0 then
