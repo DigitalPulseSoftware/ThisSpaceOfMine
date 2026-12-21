@@ -352,7 +352,7 @@ namespace tsom
 					}
 				}
 
-				
+
 				// Emissive
 				blockEntry.emissiveFallback = Nz::Color::Black();
 

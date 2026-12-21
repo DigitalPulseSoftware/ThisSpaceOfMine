@@ -8,7 +8,7 @@ namespace tsom
 {
 	void SetupSharedLogger(const std::shared_ptr<spdlog::logger>& logger)
 	{
-        // This function exists because of DLL boundaries, to put the same spdlog logger in all dynamic libraries
+		// This function exists because of DLL boundaries, to put the same spdlog logger in all dynamic libraries
 		spdlog::set_default_logger(logger);
 	}
 }

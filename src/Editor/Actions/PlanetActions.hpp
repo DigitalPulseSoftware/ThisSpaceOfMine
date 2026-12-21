@@ -8,13 +8,13 @@
 #define TSOM_EDITOR_ACTIONS_PLANETACTIONS_HPP
 
 #include <CommonLib/EntityProperties.hpp>
+#include <Editor/FullPlanetDatabase.hpp>
 #include <Editor/Actions/EditorActionBase.hpp>
 #include <Nazara/Core/Uuid.hpp>
 #include <Nazara/Math/Vector3.hpp>
 #include <NazaraUtils/Prerequisites.hpp>
 #include <entt/entt.hpp>
 #include <nlohmann/json.hpp>
-#include <Editor/FullPlanetDatabase.hpp>
 
 namespace tsom
 {

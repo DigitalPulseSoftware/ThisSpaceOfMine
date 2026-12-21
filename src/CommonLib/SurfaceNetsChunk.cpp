@@ -30,12 +30,6 @@ namespace tsom
 		std::atomic_int64_t s_chunkMeshBuildCount = 0;
 		std::atomic_int64_t s_chunkMeshBuildTime = 0;
 
-		constexpr Nz::Vector3i s_axis[3] = {
-			{ 1, 0, 0 },
-			{ 0, 1, 0 },
-			{ 0, 0, 1 }
-		};
-
 		constexpr Nz::Vector3i s_voxelQuads[6][4] = {
 			{
 				Nz::Vector3i(-1, -1, -1),
@@ -91,28 +85,6 @@ namespace tsom
 			{ { 1, 0, 0 }, { 1, 0, 1 } },
 			{ { 1, 1, 0 }, { 1, 1, 1 } },
 			{ { 0, 1, 0 }, { 0, 1, 1 } },
-		};
-
-		constexpr Nz::Vector3ui s_edges[] = {
-			{ 0, 0, 0 },
-			{ 1, 0, 0 },
-			{ 0, 1, 0 },
-			{ 0, 0, 1 },
-			{ 1, 1, 0 },
-			{ 1, 0, 1 },
-			{ 0, 1, 1 },
-			{ 1, 1, 1 }
-		};
-
-		constexpr Nz::Vector3f s_edgeOffset[] = {
-			{ 0, 0, 0 }, // 0
-			{ 1, 0, 0 }, // 1
-			{ 0, 1, 0 }, // 2
-			{ 0, 0, 1 }, // 3
-			{ 1, 1, 0 }, // 4
-			{ 1, 0, 1 }, // 5
-			{ 0, 1, 1 }, // 6
-			{ 1, 1, 1 }  // 7
 		};
 
 		constexpr std::array<Nz::BoxCorner, 4> s_topCorners = { Nz::BoxCorner::LeftTopNear, Nz::BoxCorner::RightTopNear, Nz::BoxCorner::RightBottomNear, Nz::BoxCorner::LeftBottomNear };
