@@ -40,7 +40,9 @@ namespace tsom
 			auto& networkedSystem = previousEnvironment->GetWorld().GetSystem<NetworkedEntitiesSystem>();
 
 			// ForgetEntity returns true if the entity was still pending and should be created
-			bool shouldCreate = networkedSystem.ForgetEntity(oldEntity);
+			// if entity already exists on player visibility (should signal creation = false), we should notify its environment update too
+			// FIXME: This could cause an issue if a player were to join at this moment, that signal should be per-player
+			bool shouldCreate = networkedSystem.ForgetEntity(oldEntity) && networkComponent->ShouldSignalCreation();
 
 			newEntity.emplace<NetworkedComponent>(shouldCreate);
 			if (!shouldCreate)
