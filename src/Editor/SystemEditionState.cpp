@@ -1005,6 +1005,7 @@ namespace tsom
 		std::size_t generatorIndex = planetEntry.planetGenerators.size();
 		auto& generatorEntry = planetEntry.planetGenerators.emplace_back();
 		generatorEntry.generatorData = std::move(generatorData);
+		generatorEntry.generatorData.planetId = planetEntry.planetData.id;
 
 		return generatorIndex;
 	}
