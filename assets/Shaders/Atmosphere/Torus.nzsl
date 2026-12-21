@@ -52,7 +52,7 @@ fn ComputeScattering(
 		scatterPoint += viewerDir * stepSize;
 	}
 
-	let atmosphereFactor = 1.0 - clamp01(SignedDistance.Torus(viewerPos - atmosphere.planetPosition, vec2(torus.x * 0.5, torus.y)) * 2.0 / atmosphere.atmosphereMaxHeight);
+	let atmosphereFactor = 1.0 - clamp01(SignedDistance.Torus(viewerPos - atmosphere.planetPosition, vec2(torus.x, torus.y)) * 2.0 / atmosphere.atmosphereMaxHeight);
 
 	totalMie = lerp(totalMie, atmosphereTotalMie, atmosphereFactor.xxx);
 
@@ -68,7 +68,7 @@ fn ComputeScattering(
 
 fn DensityEvaluator(planetCenter: vec3[f32], torus: vec2[f32], atmosphereMaxHeight: f32, densityFallOff: f32, samplePoint: vec3[f32]) -> f32
 {
-	let heightAboveSurface = SignedDistance.Torus(samplePoint - planetCenter, vec2(torus.x * 0.5, 0.0));
+	let heightAboveSurface = SignedDistance.Torus(samplePoint - planetCenter, vec2(torus.x, 0.0));
 	let clampedHeight = max(0.0, heightAboveSurface);
 	let height01 = clampedHeight / (atmosphereMaxHeight); //< FIXME
 
