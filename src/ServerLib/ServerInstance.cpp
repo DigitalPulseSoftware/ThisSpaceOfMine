@@ -15,6 +15,7 @@
 #include <ServerLib/Components/EnvironmentEnterTriggerComponent.hpp>
 #include <ServerLib/Components/EnvironmentProxyComponent.hpp>
 #include <ServerLib/Components/NetworkedComponent.hpp>
+#include <ServerLib/Components/ServerPlayerControlledComponent.hpp>
 #include <ServerLib/Entities/ServerChunkClassLibrary.hpp>
 #include <ServerLib/Entities/ServerEntityClassLibrary.hpp>
 #include <ServerLib/Scripting/ServerEntityScriptingLibrary.hpp>
@@ -174,17 +175,17 @@ namespace tsom
 	ServerEnvironment* ServerInstance::GetOrCreateSpaceEnvironment(const Nz::Vector3i32& coordinates)
 	{
 		if (auto it = m_spaceCellEnvironments.find(coordinates); it != m_spaceCellEnvironments.end())
-			return it->second.get();
+			return it->second.environment.get();
 
-		auto p = m_spaceCellEnvironments.emplace(coordinates, std::make_unique<ServerSpaceEnvironment>(*this, coordinates));
-		ServerSpaceEnvironment* environment = p.first->second.get();
+		SpaceCellEnvironmentData& environmentData = m_spaceCellEnvironments[coordinates];
+		environmentData.environment = std::make_unique<ServerSpaceEnvironment>(*this, coordinates);
 
 		ForEachPlayer([&](ServerPlayer& player)
 		{
-			player.AddToRootEnvironment(environment, coordinates);
+			player.AddToRootEnvironment(environmentData.environment.get(), coordinates);
 		});
 
-		return environment;
+		return environmentData.environment.get();
 	}
 
 	const ServerEnvironment* ServerInstance::GetSpaceEnvironment(const Nz::Vector3i32& coordinates) const
@@ -193,7 +194,7 @@ namespace tsom
 		if (it == m_spaceCellEnvironments.end())
 			return nullptr;
 
-		return it->second.get();
+		return it->second.environment.get();
 	}
 
 	void ServerInstance::LoadFromDatabase()
@@ -285,6 +286,13 @@ namespace tsom
 		{
 			env->Update();
 		});
+
+		// Deactivate space cells
+		if (m_config.inactiveSpaceCellsDisappearDelay >= Nz::Time::Zero())
+		{
+			if (m_inactiveSpaceCellClock.RestartIfOver(Nz::Time::Second()))
+				ProcessInactiveSpaceCells(Nz::Time::Second());
+		}
 
 		// No player? Pause instance for 50ms
 		if (m_config.pauseWhenEmpty && m_players.begin() == m_players.end())
@@ -453,5 +461,51 @@ namespace tsom
 		});
 
 		HandleNetworkEvents();
+	}
+
+	void ServerInstance::ProcessInactiveSpaceCells(Nz::Time elapsedTime)
+	{
+		for (auto it = m_spaceCellEnvironments.begin(); it != m_spaceCellEnvironments.end();)
+		{
+			Nz::Vector3i32 coordinates = it.key();
+			SpaceCellEnvironmentData& spaceCellData = it.value();
+
+			Nz::EnttWorld& environmentWorld = spaceCellData.environment->GetWorld();
+
+			auto containedEnvironmentView = spaceCellData.environment->GetWorld().GetRegistry().view<EnvironmentProxyComponent>();
+			if (!containedEnvironmentView.empty())
+			{
+				// Environment has planets or ships
+				spaceCellData.isActive = true;
+				++it;
+				continue;
+			}
+
+			auto playerEnvironmentView = spaceCellData.environment->GetWorld().GetRegistry().view<ServerPlayerControlledComponent>();
+			if (!playerEnvironmentView.empty())
+			{
+				// Environment has players
+				spaceCellData.isActive = true;
+				++it;
+				continue;
+			}
+
+			if (spaceCellData.isActive)
+			{
+				spaceCellData.isActive = false;
+				spaceCellData.removalTimer = m_config.inactiveSpaceCellsDisappearDelay;
+				continue;
+			}
+
+			spaceCellData.removalTimer -= elapsedTime;
+			if (spaceCellData.removalTimer >= Nz::Time::Zero())
+			{
+				++it;
+				continue;
+			}
+
+			spdlog::info("removing inactive space cell {};{};{}", coordinates.x, coordinates.y, coordinates.z);
+			it = m_spaceCellEnvironments.erase(it);
+		}
 	}
 }

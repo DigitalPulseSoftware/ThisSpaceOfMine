@@ -89,8 +89,8 @@ namespace tsom
 	template<typename F>
 	void ServerInstance::ForEachSpaceCell(F&& functor)
 	{
-		for (auto&& [indices, environmentPtr] : m_spaceCellEnvironments)
-			functor(indices, environmentPtr.get());
+		for (auto&& [indices, environmentData] : m_spaceCellEnvironments)
+			functor(indices, environmentData.environment.get());
 	}
 
 	inline Nz::ApplicationBase& ServerInstance::GetApplication()

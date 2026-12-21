@@ -95,6 +95,7 @@ int ServerMain(int argc, char* argv[])
 
 	tsom::ServerInstance::Config instanceConfig;
 	instanceConfig.pauseWhenEmpty = config.GetBoolValue(tsom::Config::Server_SleepWhenEmpty);
+	instanceConfig.inactiveSpaceCellsDisappearDelay = Nz::Time::Seconds(config.GetIntegerValue<long long>(tsom::Config::Gameplay_InactiveSpaceCellsDisappearDelay));
 	instanceConfig.saveInterval = Nz::Time::Seconds(config.GetIntegerValue<long long>(tsom::Config::Save_Interval));
 	instanceConfig.connectionTokenEncryptionKey = config.GetConnectionTokenEncryptionKey();
 	instanceConfig.enableChunkCache = config.GetBoolValue(tsom::Config::Chunk_EnableCache);

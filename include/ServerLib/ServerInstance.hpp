@@ -107,6 +107,7 @@ namespace tsom
 			{
 				std::array<std::uint8_t, 32> connectionTokenEncryptionKey;
 				std::string databaseFile;
+				Nz::Time inactiveSpaceCellsDisappearDelay = Nz::Time::Seconds(15);
 				Nz::Time saveInterval = Nz::Time::Seconds(30);
 				bool enableDebugDrawer = false;
 				bool enableChunkCache = false;
@@ -126,11 +127,19 @@ namespace tsom
 			void OnNetworkTick();
 			void OnSave();
 			void OnTick(Nz::Time elapsedTime);
+			void ProcessInactiveSpaceCells(Nz::Time elapsedTime);
 
 			struct PlayerRename
 			{
 				PlayerIndex playerIndex;
 				std::string newNickname;
+			};
+
+			struct SpaceCellEnvironmentData
+			{
+				std::unique_ptr<ServerSpaceEnvironment> environment;
+				Nz::Time removalTimer = Nz::Time::Zero();
+				bool isActive = true;
 			};
 
 			std::size_t m_currentEnvironmentIteration;
@@ -141,10 +150,11 @@ namespace tsom
 			std::vector<std::function<void()>> m_scheduledTickFunctions;
 			std::vector<std::function<void()>> m_nextScheduledTickFunctions;
 			tsl::hopscotch_map<Nz::UInt32 /*databaseId*/, std::unique_ptr<ServerEnvironment>> m_databaseEnvironments;
-			tsl::hopscotch_map<Nz::Vector3i32 /*coordinates*/, std::unique_ptr<ServerSpaceEnvironment>> m_spaceCellEnvironments;
+			tsl::hopscotch_map<Nz::Vector3i32 /*coordinates*/, SpaceCellEnvironmentData> m_spaceCellEnvironments;
 			Nz::Bitset<> m_disconnectedPlayers;
 			Nz::Bitset<> m_newPlayers;
 			Nz::MemoryPool<ServerPlayer> m_players;
+			Nz::MillisecondClock m_inactiveSpaceCellClock;
 			Nz::MillisecondClock m_saveClock;
 			Nz::ThreadLocalData<ServerDatabase> m_serverDatabase;
 			Nz::Time m_tickAccumulator;

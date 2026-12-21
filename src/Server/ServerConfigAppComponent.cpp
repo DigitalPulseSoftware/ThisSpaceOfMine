@@ -17,6 +17,7 @@ namespace tsom
 		RegisterStringOption(Config::Api_Url);
 		RegisterBoolOption(Config::Chunk_EnableCache, false);
 		RegisterStringOption(Config::ConnectionToken_EncryptionKey, "");
+		RegisterIntegerOption(Config::Gameplay_InactiveSpaceCellsDisappearDelay, -1, 60 * 60, 30);
 		RegisterIntegerOption(Config::Server_Port, 1, 0xFFFF, 29536);
 		RegisterIntegerOption(Config::Server_MaxStuckSeconds, 0, 60, 10);
 		RegisterBoolOption(Config::Debug_EnableDrawer, true);
