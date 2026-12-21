@@ -35,24 +35,18 @@ namespace tsom
 		newEntity.emplace<Nz::NodeComponent>(relativeTransform.Translate(entityPosition), relativeTransform.Rotate(entityRotation));
 		newEntity.emplace<ClassInstanceComponent>(previousClassInstance.GetClass(), std::move(previousClassInstance).GetProperties());
 
-		if (NetworkedComponent* networkComponent = oldEntity.try_get<NetworkedComponent>())
+		if (oldEntity.all_of<NetworkedComponent>())
 		{
 			auto& networkedSystem = previousEnvironment->GetWorld().GetSystem<NetworkedEntitiesSystem>();
+			networkedSystem.ForgetEntity(oldEntity);
 
-			// ForgetEntity returns true if the entity was still pending and should be created
-			// if entity already exists on player visibility (should signal creation = false), we should notify its environment update too
-			// FIXME: This could cause an issue if a player were to join at this moment, that signal should be per-player
-			bool shouldCreate = networkedSystem.ForgetEntity(oldEntity) && networkComponent->ShouldSignalCreation();
-
-			newEntity.emplace<NetworkedComponent>(shouldCreate);
-			if (!shouldCreate)
+			newEntity.emplace<NetworkedComponent>();
+			previousEnvironment->ForEachPlayer([&](ServerPlayer& serverPlayer)
 			{
-				previousEnvironment->ForEachPlayer([&](ServerPlayer& serverPlayer)
-				{
-					auto& visibilityHandler = serverPlayer.GetVisibilityHandler();
+				auto& visibilityHandler = serverPlayer.GetVisibilityHandler();
+				if (visibilityHandler.IsEntityCreated(oldEntity))
 					visibilityHandler.UpdateEntityEnvironment(*newEnvironment, oldEntity, newEntity);
-				});
-			}
+			});
 		}
 
 		if (Nz::RigidBody3DComponent* rigidBodyComponent = oldEntity.try_get<Nz::RigidBody3DComponent>())

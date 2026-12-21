@@ -245,6 +245,7 @@ namespace tsom
 			if (!found)
 			{
 				// Schedule deletion
+				NazaraAssert(m_entityIndices.contains(entity));
 				m_deletedEntities.emplace(entity);
 			}
 		}
@@ -283,6 +284,23 @@ namespace tsom
 		DispatchEnvironments(tickIndex);
 		DispatchEntitiesUpdate(tickIndex);
 		DispatchChunks(tickIndex);
+	}
+
+	bool SessionVisibilityHandler::IsEntityCreated(entt::handle entity) const
+	{
+		if (m_entityIndices.contains(entity))
+			return true;
+
+		if (m_createdEntities.contains(entity))
+			return true;
+
+		for (const EnvironmentCreationData& envCreationData : m_createdEnvironments)
+		{
+			if (envCreationData.createdEntities.contains(entity))
+				return true;
+		}
+
+		return false;
 	}
 
 	void SessionVisibilityHandler::UpdateEntityEnvironment(ServerEnvironment& newEnvironment, entt::handle oldEntity, entt::handle newEntity)

@@ -9,23 +9,8 @@
 
 namespace tsom
 {
-	class NetworkedComponent
+	struct NetworkedComponent
 	{
-		public:
-			inline NetworkedComponent(bool shouldSignalCreation = true);
-			NetworkedComponent(const NetworkedComponent&) = delete;
-			NetworkedComponent(NetworkedComponent&&) = default;
-			~NetworkedComponent() = default;
-
-			inline void DontSendCreationSignal();
-
-			inline bool ShouldSignalCreation() const;
-
-			NetworkedComponent& operator=(const NetworkedComponent&) = delete;
-			NetworkedComponent& operator=(NetworkedComponent&&) = default;
-
-		private:
-			bool m_shouldSignalCreation;
 	};
 }
 

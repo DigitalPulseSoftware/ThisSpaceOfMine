@@ -48,13 +48,12 @@ namespace tsom
 
 		m_networkedEntities.OnEntityRemove.Connect([&](entt::entity entity)
 		{
-			if (!m_pendingCreatedEntities.remove(entity))
+			ForEachVisibility([&](SessionVisibilityHandler& visibility)
 			{
-				ForEachVisibility([&](SessionVisibilityHandler& visibility)
-				{
-					visibility.DestroyEntity(entt::handle(m_registry, entity));
-				});
-			}
+				entt::handle entityHandle(m_registry, entity);
+				if (visibility.IsEntityCreated(entityHandle))
+					visibility.DestroyEntity(entityHandle);
+			});
 		});
 	}
 
@@ -170,14 +169,14 @@ namespace tsom
 				});
 			}
 
-			auto& entityNetwork = m_registry.get<NetworkedComponent>(entity);
-			if (!entityNetwork.ShouldSignalCreation())
-				continue;
-
 			SessionVisibilityHandler::CreateEntityData createData = BuildCreateEntityData(entity);
 			ForEachVisibility([&](SessionVisibilityHandler& visibility)
 			{
-				CreateEntity(visibility, entt::handle(m_registry, entity), createData);
+				entt::handle entityHandle(m_registry, entity);
+
+				// Entity may already exist due to being moved from another environment
+				if (!visibility.IsEntityCreated(entityHandle))
+					CreateEntity(visibility, entityHandle, createData);
 			});
 		}
 		m_pendingCreatedEntities.clear();
@@ -186,8 +185,6 @@ namespace tsom
 	SessionVisibilityHandler::CreateEntityData NetworkedEntitiesSystem::BuildCreateEntityData(entt::entity entity) const
 	{
 		auto& entityNode = m_registry.get<Nz::NodeComponent>(entity);
-
-		auto& entityNet = m_registry.get<NetworkedComponent>(entity);
 
 		auto* entityInstance = m_registry.try_get<ClassInstanceComponent>(entity);
 

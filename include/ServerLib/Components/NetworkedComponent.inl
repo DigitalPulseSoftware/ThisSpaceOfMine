@@ -4,18 +4,4 @@
 
 namespace tsom
 {
-	inline NetworkedComponent::NetworkedComponent(bool shouldSignalCreation) :
-	m_shouldSignalCreation(shouldSignalCreation)
-	{
-	}
-
-	inline void NetworkedComponent::DontSendCreationSignal()
-	{
-		m_shouldSignalCreation = false;
-	}
-
-	inline bool NetworkedComponent::ShouldSignalCreation() const
-	{
-		return m_shouldSignalCreation;
-	}
 }

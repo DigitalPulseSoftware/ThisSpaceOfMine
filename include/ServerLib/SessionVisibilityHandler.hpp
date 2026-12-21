@@ -53,6 +53,8 @@ namespace tsom
 			inline bool GetEntityByNetworkId(Packets::Helper::EntityId networkId, entt::handle* entity) const;
 			inline Packets::Helper::EnvironmentId GetEnvironmentId(ServerEnvironment* environment) const;
 
+			bool IsEntityCreated(entt::handle entity) const;
+
 			inline void SetControlledShip(entt::handle shipEntity, entt::handle shipExteriorEntity, const Nz::Quaternionf& referenceRotation);
 
 			inline void TriggerEntityRpc(entt::handle entity, Nz::UInt32 rpcIndex);
