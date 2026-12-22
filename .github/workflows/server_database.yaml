@@ -22,10 +22,12 @@ jobs:
 
     - name: Rebuild database by applying each script incrementally
       run: |
-        for file in database/server/*.sql;
+        for FILE in database/server/*.sql;
         do
-          sqlite3 server_full.db < "$file" || {
-            echo "$file failed to apply"
+          sqlite3 server_full.db < "$FILE" || {
+            $RET_CODE="$?"
+            echo "$FILE failed to apply (sqlite3 returned $RET_CODE)"
+            exit 1
           };
         done
       shell: bash
