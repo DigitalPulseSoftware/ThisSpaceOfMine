@@ -20,9 +20,11 @@ namespace Nz
 
 namespace tsom
 {
+	class AudioSystem;
+
 	class TSOM_CLIENTLIB_API SoundEmitterComponent
 	{
-		friend class AudioSystem;
+		friend AudioSystem;
 
 		public:
 			inline SoundEmitterComponent();

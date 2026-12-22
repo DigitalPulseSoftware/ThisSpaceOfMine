@@ -49,7 +49,7 @@ if has_config("serveronly") then
 		override = true,
 		configs = { 
 			symbols = true,
-			audio = false,
+			audio = true, -- required for cooker
 			graphics = false,
 			physics2d = false,
 			platform = false,
