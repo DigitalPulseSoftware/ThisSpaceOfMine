@@ -124,6 +124,9 @@ fn main(input: VertOut) -> FragOut
 		3.0 / (25.1327412287 /* (8 * pi) */) * ((1.0 - gg) * (mumu + 1.0)) / (pow(1.0 + gg - 2.0 * mu * passData.mieScattering, 1.5) * (2.0 + gg)), 
 		0.0);
 
+	let maxBrightness = max(passData.sunDistance / 500.0, 1.0);
+	phaseMie = clamp(phaseMie, 0.0, maxBrightness);
+
 	let output: FragOut;
 	output.color = vec4[f32](color + phaseMie.xxx * totalMie, 1.0);
 
