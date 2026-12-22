@@ -9,6 +9,11 @@ namespace tsom
 		return m_databaseId;
 	}
 
+	inline const std::string& ServerPlanetEnvironment::GetName() const
+	{
+		return m_name;
+	}
+
 	inline entt::handle ServerPlanetEnvironment::GetPlanetEntity() const
 	{
 		return m_planetEntity;

@@ -328,9 +328,9 @@ namespace tsom
 
 				return players;
 			}),
-			"RegisterDatabaseEnvironment", LuaFunction([this](Nz::UInt32 databaseId, std::unique_ptr<ServerPlanetEnvironment>& environment) //< Since we have to take the unique_ptr by reference we can't take the base type
+			"RegisterPlanetEnvironment", LuaFunction([this](Nz::UInt32 databaseId, std::unique_ptr<ServerPlanetEnvironment>& environment) //< Since we have to take the unique_ptr by reference we can't take the base type
 			{
-				m_serverInstance.RegisterDatabaseEnvironment(databaseId, std::move(environment));
+				m_serverInstance.RegisterPlanetEnvironment(databaseId, std::move(environment));
 			}),
 			"ScheduleForNextTick", LuaFunction([this](sol::protected_function callback)
 			{

@@ -31,8 +31,8 @@ namespace tsom
 	class TSOM_SERVERLIB_API ServerPlanetEnvironment final : public ServerEnvironment
 	{
 		public:
-			ServerPlanetEnvironment(ServerInstance& serverInstance, std::shared_ptr<const ChunkGenerator> chunkGenerator, const Nz::Vector3d& position, const Nz::Vector3ui& chunkCount, std::string_view planetType, std::vector<EntityProperty>&& properties);
-			ServerPlanetEnvironment(ServerInstance& serverInstance, Nz::UInt32 databaseId, const Nz::Vector3d& position, const Nz::Vector3ui& chunkCount, std::string_view planetType, std::vector<EntityProperty>&& properties);
+			ServerPlanetEnvironment(ServerInstance& serverInstance, std::string name, std::shared_ptr<const ChunkGenerator> chunkGenerator, const Nz::Vector3d& position, const Nz::Vector3ui& chunkCount, std::string_view planetType, std::vector<EntityProperty>&& properties);
+			ServerPlanetEnvironment(ServerInstance& serverInstance, Nz::UInt32 databaseId, std::string name, const Nz::Vector3d& position, const Nz::Vector3ui& chunkCount, std::string_view planetType, std::vector<EntityProperty>&& properties);
 			ServerPlanetEnvironment(const ServerPlanetEnvironment&) = delete;
 			ServerPlanetEnvironment(ServerPlanetEnvironment&&) = delete;
 			~ServerPlanetEnvironment();
@@ -48,6 +48,7 @@ namespace tsom
 			const ChunkContainer* GetChunkContainer() const override;
 			inline std::optional<Nz::UInt32> GetDatabaseId() const;
 			const GravityController* GetGravityController() const override;
+			inline const std::string& GetName() const;
 			Planet& GetPlanet();
 			const Planet& GetPlanet() const;
 			inline entt::handle GetPlanetEntity() const;
@@ -90,6 +91,7 @@ namespace tsom
 			std::optional<Nz::UInt32> m_databaseId;
 			std::shared_ptr<const ChunkGenerator> m_chunkGenerator;
 			std::shared_ptr<ChunkLoadingData> m_chunkLoadingData;
+			std::string m_name;
 			std::unordered_set<ChunkIndices /*chunkIndex*/> m_dirtyChunks;
 			std::unordered_map<std::string, EntityProperty> m_planetProperties;
 			entt::handle m_planetEntity;

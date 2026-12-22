@@ -10,10 +10,10 @@ namespace tsom
 		return *m_sessionManagers.emplace_back(std::make_unique<NetworkSessionManager>(std::forward<Args>(args)...));
 	}
 
-	inline ServerEnvironment* ServerInstance::FindEnvironmentFromDatabaseId(Nz::UInt32 databaseId) const
+	inline ServerPlanetEnvironment* ServerInstance::FindPlanetEnvironmentFromId(Nz::UInt32 databaseId) const
 	{
-		auto it = m_databaseEnvironments.find(databaseId);
-		if (it == m_databaseEnvironments.end())
+		auto it = m_planetEnvironments.find(databaseId);
+		if (it == m_planetEnvironments.end())
 			return nullptr;
 
 		return it.value().get();
@@ -70,6 +70,13 @@ namespace tsom
 			functor(m_environments[m_currentEnvironmentIteration]);
 
 		m_currentEnvironmentIteration = Nz::MaxValue();
+	}
+
+	template<typename F>
+	void ServerInstance::ForEachPlanetEnvironment(F&& functor)
+	{
+		for (const auto& [databaseId, planetEnvironment] : m_planetEnvironments)
+			functor(planetEnvironment.get());
 	}
 
 	template<typename F>

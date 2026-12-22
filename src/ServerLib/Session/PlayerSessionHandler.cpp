@@ -397,21 +397,34 @@ namespace tsom
 		{
 			constexpr std::size_t commandLength = sizeof("/tpplanet ") - 1;
 
-			Nz::UInt32 planetId;
-			const char* last = message.data() + message.size();
-			std::from_chars_result res = std::from_chars(&message[commandLength], last, planetId);
-			if (res.ptr != last || res.ec != std::errc{})
-			{
-				m_player->SendChatMessage("failed to parse planet id");
-				return;
-			}
-
 			auto& serverInstance = m_player->GetServerInstance();
-			ServerEnvironment* env = serverInstance.FindEnvironmentFromDatabaseId(planetId);
-			if (!env)
+
+			std::string_view planetIdStr = message.substr(commandLength);
+
+			ServerEnvironment* env;
+
+			Nz::UInt32 planetId;
+			const char* last = planetIdStr.data() + planetIdStr.size();
+			std::from_chars_result res = std::from_chars(planetIdStr.data(), last, planetId);
+			if (res.ptr == last && res.ec == std::errc{})
 			{
-				m_player->SendChatMessage("invalid planet id");
-				return;
+				// Planet id
+				env = serverInstance.FindPlanetEnvironmentFromId(planetId);
+				if (!env)
+				{
+					m_player->SendChatMessage("invalid planet id");
+					return;
+				}
+			}
+			else
+			{
+				// Planet name
+				env = serverInstance.FindPlanetEnvironmentFromName(planetIdStr);
+				if (!env)
+				{
+					m_player->SendChatMessage("unkown planet name");
+					return;
+				}
 			}
 
 			Nz::Boxf planetAABB = env->ComputeBoundingBox();
@@ -435,6 +448,36 @@ namespace tsom
 				spawnPos = hitInfo.hitPosition + hitInfo.hitNormal * Constants::PlayerColliderHeight;
 
 			m_player->Respawn(env, spawnPos, Nz::Quaternionf::Identity());
+			return;
+		}
+		else if (message == "/planets")
+		{
+			auto& serverInstance = m_player->GetServerInstance();
+			struct Entry
+			{
+				std::optional<Nz::UInt32> databaseId;
+				std::string_view planetName;
+			};
+
+			std::vector<Entry> planetEntries;
+			serverInstance.ForEachPlanetEnvironment([&](ServerPlanetEnvironment* planetEnv)
+			{
+				planetEntries.push_back({ planetEnv->GetDatabaseId(), planetEnv->GetName() });
+			});
+			std::sort(planetEntries.begin(), planetEntries.end(), [&](const auto& lhs, const auto& rhs) { return lhs.planetName < rhs.planetName; });
+
+			std::string response = "Planet list:";
+			for (const auto& planetEntry : planetEntries)
+			{
+				std::string_view name = !planetEntry.planetName.empty() ? planetEntry.planetName : "<unnamed planet>";
+				if (planetEntry.databaseId)
+					response += fmt::format("\n- {} (id: {})", name, *planetEntry.databaseId);
+				else
+					response += fmt::format("\n- {}", name, *planetEntry.databaseId);
+			}
+
+			m_player->SendChatMessage(std::move(response));
+			return;
 		}
 		else if (message.starts_with("/tpplayer ") && m_player->HasPermission(PlayerPermission::Admin))
 		{
@@ -763,7 +806,8 @@ namespace tsom
 			m_player->SendChatMessage("/help - Show this help message");
 			m_player->SendChatMessage("/links - Show game resources");
 			m_player->SendChatMessage("/respawn - Respawn at the default spawnpoint");
-			m_player->SendChatMessage("/tpplanet <planet_id> - Teleport to the specified planet");
+			m_player->SendChatMessage("/tpplanet <planet_id/planet_name> - Teleport to the specified planet");
+			m_player->SendChatMessage("/planets - List the planets with their id/name");
 			m_player->SendChatMessage("/fly - Toggle flying mode");
 			m_player->SendChatMessage("/spawnship [slot] - Spawn your ship from the specified slot (default: 0). Slot must be in [0;3[");
 

@@ -75,9 +75,10 @@ struct fmt::formatter<Nz::Flags<T>> : formatter<string_view>
 
 namespace tsom
 {
-	ServerPlanetEnvironment::ServerPlanetEnvironment(ServerInstance& serverInstance, std::shared_ptr<const ChunkGenerator> chunkGenerator, const Nz::Vector3d& position, const Nz::Vector3ui& chunkCount, std::string_view planetType, std::vector<EntityProperty>&& properties) :
+	ServerPlanetEnvironment::ServerPlanetEnvironment(ServerInstance& serverInstance, std::string name, std::shared_ptr<const ChunkGenerator> chunkGenerator, const Nz::Vector3d& position, const Nz::Vector3ui& chunkCount, std::string_view planetType, std::vector<EntityProperty>&& properties) :
 	ServerEnvironment(serverInstance, ServerEnvironmentType::Planet, true),
 	m_chunkGenerator(std::move(chunkGenerator)),
+	m_name(std::move(name)),
 	m_planetPosition(position),
 	m_chunkCount(chunkCount)
 	{
@@ -152,8 +153,8 @@ namespace tsom
 		m_world->AddSystem<ChunkEntitiesSystem>();
 	}
 
-	ServerPlanetEnvironment::ServerPlanetEnvironment(ServerInstance& serverInstance, Nz::UInt32 databaseId, const Nz::Vector3d& position, const Nz::Vector3ui& chunkCount, std::string_view planetType, std::vector<EntityProperty>&& properties) :
-	ServerPlanetEnvironment(serverInstance, nullptr, position, chunkCount, planetType, std::move(properties))
+	ServerPlanetEnvironment::ServerPlanetEnvironment(ServerInstance& serverInstance, Nz::UInt32 databaseId, std::string name, const Nz::Vector3d& position, const Nz::Vector3ui& chunkCount, std::string_view planetType, std::vector<EntityProperty>&& properties) :
+	ServerPlanetEnvironment(serverInstance, std::move(name), nullptr, position, chunkCount, planetType, std::move(properties))
 	{
 		m_databaseId = databaseId;
 

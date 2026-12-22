@@ -59,13 +59,16 @@ namespace tsom
 			ServerPlayer* CreateAuthenticatedPlayer(NetworkSession* session, const Nz::Uuid& uuid, std::string nickname, PlayerPermissionFlags permissions);
 			void DestroyPlayer(PlayerIndex playerIndex);
 
-			inline ServerEnvironment* FindEnvironmentFromDatabaseId(Nz::UInt32 databaseId) const;
+			inline ServerPlanetEnvironment* FindPlanetEnvironmentFromId(Nz::UInt32 databaseId) const;
+			ServerPlanetEnvironment* FindPlanetEnvironmentFromName(std::string_view planetName) const;
 			inline ServerPlayer* FindPlayerByNickname(std::string_view nickname);
 			inline const ServerPlayer* FindPlayerByNickname(std::string_view nickname) const;
 			inline ServerPlayer* FindPlayerByUuid(const Nz::Uuid& uuid);
 			inline const ServerPlayer* FindPlayerByUuid(const Nz::Uuid& uuid) const;
 
 			template<typename F> void ForEachEnvironment(F&& functor);
+
+			template<typename F> void ForEachPlanetEnvironment(F&& functor);
 
 			template<typename F> void ForEachPlayer(F&& functor);
 			template<typename F> void ForEachPlayer(F&& functor) const;
@@ -89,8 +92,8 @@ namespace tsom
 			void LoadFromDatabase();
 			void LoadScripts(bool isReloading = false);
 
-			void RegisterDatabaseEnvironment(Nz::UInt32 databaseId, std::unique_ptr<ServerEnvironment>&& serverEnvironment);
 			std::unique_ptr<Nz::EnttWorld> RegisterEnvironment(ServerEnvironment* environment);
+			void RegisterPlanetEnvironment(Nz::UInt32 databaseId, std::unique_ptr<ServerPlanetEnvironment>&& serverEnvironment);
 
 			inline void ScheduleForNextTick(std::function<void()>&& callback);
 
@@ -149,7 +152,7 @@ namespace tsom
 			std::vector<std::unique_ptr<Nz::EnttWorld>> m_envWorldPool;
 			std::vector<std::function<void()>> m_scheduledTickFunctions;
 			std::vector<std::function<void()>> m_nextScheduledTickFunctions;
-			tsl::hopscotch_map<Nz::UInt32 /*databaseId*/, std::unique_ptr<ServerEnvironment>> m_databaseEnvironments;
+			tsl::hopscotch_map<Nz::UInt32 /*databaseId*/, std::unique_ptr<ServerPlanetEnvironment>> m_planetEnvironments;
 			tsl::hopscotch_map<Nz::Vector3i32 /*coordinates*/, SpaceCellEnvironmentData> m_spaceCellEnvironments;
 			Nz::Bitset<> m_disconnectedPlayers;
 			Nz::Bitset<> m_newPlayers;

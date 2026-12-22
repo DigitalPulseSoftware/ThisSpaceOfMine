@@ -22,6 +22,7 @@
 #include <ServerLib/Scripting/ServerScriptingLibrary.hpp>
 #include <Nazara/Core/ApplicationBase.hpp>
 #include <Nazara/Core/FilesystemAppComponent.hpp>
+#include <Nazara/Core/StringExt.hpp>
 #include <Nazara/Core/Components/NodeComponent.hpp>
 #include <Nazara/Physics3D/Systems/Physics3DSystem.hpp>
 #include <spdlog/spdlog.h>
@@ -58,7 +59,7 @@ namespace tsom
 
 		m_sessionManagers.clear();
 		m_players.Clear();
-		m_databaseEnvironments.clear();
+		m_planetEnvironments.clear();
 		m_spaceCellEnvironments.clear();
 	}
 
@@ -172,6 +173,18 @@ namespace tsom
 		m_players.Free(playerIndex);
 	}
 
+	ServerPlanetEnvironment* ServerInstance::FindPlanetEnvironmentFromName(std::string_view planetName) const
+	{
+		for (const auto& [databaseId, planetEnvironment] : m_planetEnvironments)
+		{
+			ServerPlanetEnvironment& planetEnv = Nz::SafeCast<ServerPlanetEnvironment&>(*planetEnvironment);
+			if (Nz::StringEqual(planetEnv.GetName(), planetName, Nz::CaseIndependent{}, Nz::UnicodeAware{}))
+				return &planetEnv;
+		}
+
+		return nullptr;
+	}
+
 	ServerEnvironment* ServerInstance::GetOrCreateSpaceEnvironment(const Nz::Vector3i32& coordinates)
 	{
 		if (auto it = m_spaceCellEnvironments.find(coordinates); it != m_spaceCellEnvironments.end())
@@ -202,14 +215,14 @@ namespace tsom
 		ServerDatabase& serverDatabase = GetThreadServerDatabase();
 		ServerConfig databaseConfig = ServerConfig::Load(serverDatabase);
 
-		m_databaseEnvironments.clear();
+		m_planetEnvironments.clear();
 		serverDatabase.GetAllPlanets([&](Database::Planet&& planetData)
 		{
 			LoadPlanetFromDatabase(std::move(planetData));
 			return true;
 		});
 
-		if (auto it = m_databaseEnvironments.find(databaseConfig.defaultSpawnpoint.planetId); it != m_databaseEnvironments.end())
+		if (auto it = m_planetEnvironments.find(databaseConfig.defaultSpawnpoint.planetId); it != m_planetEnvironments.end())
 		{
 			ServerEnvironment* planetEnv = it->second.get();
 			SetDefaultSpawnpoint(planetEnv, databaseConfig.defaultSpawnpoint.position, databaseConfig.defaultSpawnpoint.rotation);
@@ -238,12 +251,6 @@ namespace tsom
 		chunkProcessorLibrary.Reload();
 	}
 
-	void ServerInstance::RegisterDatabaseEnvironment(Nz::UInt32 databaseId, std::unique_ptr<ServerEnvironment>&& serverEnvironment)
-	{
-		NazaraAssert(!m_databaseEnvironments.contains(databaseId));
-		m_databaseEnvironments[databaseId] = std::move(serverEnvironment);
-	}
-
 	std::unique_ptr<Nz::EnttWorld> ServerInstance::RegisterEnvironment(ServerEnvironment* environment)
 	{
 		NazaraAssert(std::find(m_environments.begin(), m_environments.end(), environment) == m_environments.end());
@@ -258,6 +265,12 @@ namespace tsom
 		}
 		else
 			return std::make_unique<Nz::EnttWorld>();
+	}
+
+	void ServerInstance::RegisterPlanetEnvironment(Nz::UInt32 databaseId, std::unique_ptr<ServerPlanetEnvironment>&& serverEnvironment)
+	{
+		NazaraAssert(!m_planetEnvironments.contains(databaseId));
+		m_planetEnvironments[databaseId] = std::move(serverEnvironment);
 	}
 
 	void ServerInstance::UnregisterEnvironment(ServerEnvironment* environment, std::unique_ptr<Nz::EnttWorld>&& world)
@@ -321,7 +334,7 @@ namespace tsom
 
 		std::vector<EntityProperty> properties = planetClass->PropertiesFromJson(planetData.properties);
 
-		auto planetEnvironment = std::make_unique<ServerPlanetEnvironment>(*this, planetData.id, planetData.position, planetData.chunkCount, planetData.type, std::move(properties));
+		auto planetEnvironment = std::make_unique<ServerPlanetEnvironment>(*this, planetData.id, planetData.name, planetData.position, planetData.chunkCount, planetData.type, std::move(properties));
 		auto [cellCoordinates, localCoordinates] = SpaceTransformations::ToLocalCoordinates(planetData.position);
 
 		ServerEnvironment* spaceEnvironment = GetOrCreateSpaceEnvironment(cellCoordinates);
@@ -340,7 +353,7 @@ namespace tsom
 		planetToSpaceProxy.emplace<EnvironmentProxyComponent>().targetEnvironment = spaceEnvironment;
 		planetToSpaceProxy.emplace<NetworkedComponent>();
 
-		RegisterDatabaseEnvironment(planetData.id, std::move(planetEnvironment));
+		RegisterPlanetEnvironment(planetData.id, std::move(planetEnvironment));
 	}
 
 	void ServerInstance::HandleNetworkEvents()
