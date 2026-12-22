@@ -40,7 +40,6 @@ jobs:
             echo "::error file=${FILE}::Failed to apply SQL script (exit code ${RET_CODE})"
             exit "$RET_CODE"
           fi
-          echo "::endgroup::"
         done
 
         # Check foreign key integrity
