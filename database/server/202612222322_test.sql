@@ -1,0 +1,1 @@
+ALTER TABLE "planets" ADD COLUMN "test" TEXT NOT NULL DEFAULT "";
