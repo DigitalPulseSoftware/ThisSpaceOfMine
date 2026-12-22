@@ -31,13 +31,17 @@ jobs:
         sql_files=(database/server/*.sql)
         DB="${RUNNER_TEMP}/server_full.db"
         DUMP="${RUNNER_TEMP}/server_full.sql"
+          ERROR_LOG="${RUNNER_TEMP}/sqlite3-error.log"
 
-        for FILE in "${sql_files[@]}"; do
-          if sqlite3 -bail "$DB" < "$FILE"; then
+        for FILE in "${sql_files[@]}"; do*
+          if sqlite3 -bail "$DB" < "$FILE" 2> "$ERROR_LOG"; then
             echo "Successfully applied ${FILE}"
           else
             RET_CODE=$?
-            echo "::error file=${FILE}::Failed to apply SQL script (exit code ${RET_CODE})"
+            echo "::error file=${FILE}::Failed to apply $FILE (exit code ${RET_CODE})"
+            if [[ -s "$ERROR_LOG" ]]; then
+              cat "$ERROR_LOG" >&2
+            fi
             exit "$RET_CODE"
           fi
         done
