@@ -298,6 +298,7 @@ namespace tsom
 			auto& taskScheduler = m_application.GetComponent<Nz::TaskSchedulerAppComponent>();
 			if (m_isCollisionGenerationEnabled)
 			{
+				updateJob->taskCount++;
 				taskScheduler.AddTask([this, updateJob]
 				{
 					if (updateJob->cancelled)
@@ -309,10 +310,9 @@ namespace tsom
 
 					updateJob->jobDone++;
 				});
-
-				updateJob->taskCount++;
 			}
 
+			updateJob->taskCount++;
 			taskScheduler.AddTask([this, &gpuTransfers, updateJob]
 			{
 				if (updateJob->cancelled)
@@ -325,6 +325,7 @@ namespace tsom
 					std::shared_ptr<Nz::Mesh> mesh = BuildMesh(*updateJob->chunk);
 					if (mesh)
 					{
+						updateJob->taskCount++;
 						gpuTransfers.RecordAsyncCommands([updateJob, mesh](Nz::GpuAsyncCommands& asyncTransfer)
 						{
 							updateJob->mesh = Nz::GraphicalMesh::BuildFromMesh(asyncTransfer, *mesh);
@@ -333,14 +334,11 @@ namespace tsom
 								updateJob->jobDone++;
 							});
 						});
-
-						updateJob->taskCount++;
 					}
 				}
 
 				updateJob->jobDone++;
 			});
-			updateJob->taskCount++;
 		}
 
 		// Add neighbor chunks

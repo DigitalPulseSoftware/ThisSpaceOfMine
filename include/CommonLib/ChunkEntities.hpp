@@ -35,7 +35,7 @@ namespace tsom
 			ChunkEntities(Nz::ApplicationBase& app, Nz::EnttWorld& world, std::shared_ptr<ChunkContainer> chunkContainer, const BlockLibrary& blockLibrary, std::size_t layerIndex, bool isStatic);
 			ChunkEntities(const ChunkEntities&) = delete;
 			ChunkEntities(ChunkEntities&&) = delete;
-			~ChunkEntities();
+			virtual ~ChunkEntities();
 
 			void ForEachChunk(Nz::FunctionRef<void(const ChunkIndices& chunkIndices, entt::handle chunkEntity)> callback);
 
@@ -116,7 +116,7 @@ namespace tsom
 			Nz::ApplicationBase& m_application;
 			Nz::EnttWorld& m_world;
 			const BlockLibrary& m_blockLibrary;
-			bool m_isDynamicColliderUpdated;
+			bool m_isDynamicColliderDirty;
 			bool m_requiresDynamicColliders;
 			bool m_isStatic;
 			bool m_isSwitchingContainer;

@@ -35,7 +35,7 @@ namespace tsom
 	m_application(application),
 	m_world(world),
 	m_blockLibrary(blockLibrary),
-	m_isDynamicColliderUpdated(true),
+	m_isDynamicColliderDirty(false),
 	m_isStatic(isStatic),
 	m_isSwitchingContainer(false)
 	{
@@ -51,6 +51,10 @@ namespace tsom
 
 	ChunkEntities::~ChunkEntities()
 	{
+		m_onChunkAdded.Disconnect();
+		m_onChunkRemove.Disconnect();
+		m_onChunkUpdated.Disconnect();
+
 		Clear();
 	}
 
@@ -164,7 +168,8 @@ namespace tsom
 
 			if (m_updateJobs.size() + m_invalidatedChunks.size() > m_maxConcurrentJobs)
 			{
-				for (auto it = m_invalidatedChunks.begin(); it != m_invalidatedChunks.end(); ++it)
+				auto it = m_invalidatedChunks.begin();
+				for (; it != m_invalidatedChunks.end(); ++it)
 				{
 					UpdateChunkEntity(it.key(), it.value());
 					if (m_updateJobs.size() >= m_maxConcurrentJobs)
@@ -174,7 +179,8 @@ namespace tsom
 					}
 				}
 
-				m_invalidatedChunks.clear(); //< just in case
+				if (it == m_invalidatedChunks.end())
+					m_invalidatedChunks.clear();
 			}
 			else
 			{
@@ -199,7 +205,7 @@ namespace tsom
 			m_isSwitchingContainer = false;
 		}
 
-		if (!m_isDynamicColliderUpdated)
+		if (m_isDynamicColliderDirty)
 		{
 			NazaraAssert(!m_isStatic);
 
@@ -238,7 +244,7 @@ namespace tsom
 				m_parentEntity.remove<ComplexChunkCollisionComponent>();
 			}
 
-			m_isDynamicColliderUpdated = true;
+			m_isDynamicColliderDirty = false;
 		}
 	}
 
@@ -264,6 +270,9 @@ namespace tsom
 
 	void ChunkEntities::Clear()
 	{
+		std::lock_guard lock1(m_chunkLock);
+		std::lock_guard lock2(m_invalidatedChunkMutex);
+
 		ClearChunkEntities(m_chunkEntities);
 		m_invalidatedChunks.clear();
 		m_finishedJobs.clear();
@@ -355,11 +364,12 @@ namespace tsom
 			m_chunkEntities.erase(it);
 		}
 
+		std::lock_guard lock(m_invalidatedChunkMutex);
 		m_invalidatedChunks.erase(chunkIndices);
 		if (!m_isStatic)
 		{
 			if (m_chunkColliders.erase(chunkIndices) > 0)
-				m_isDynamicColliderUpdated = true;
+				m_isDynamicColliderDirty = true;
 		}
 	}
 
@@ -398,6 +408,7 @@ namespace tsom
 		if (chunk.HasContent())
 		{
 			auto& taskScheduler = m_application.GetComponent<Nz::TaskSchedulerAppComponent>();
+			updateJob->taskCount++;
 			taskScheduler.AddTask([this, updateJob]
 			{
 				if (updateJob->cancelled)
@@ -409,7 +420,6 @@ namespace tsom
 
 				updateJob->jobDone++;
 			});
-			updateJob->taskCount++;
 		}
 
 		// Add neighbor chunks
@@ -489,7 +499,7 @@ namespace tsom
 		else
 		{
 			m_chunkColliders[chunkIndices] = std::move(colliderData);
-			m_isDynamicColliderUpdated = false;
+			m_isDynamicColliderDirty = true;
 		}
 	}
 }
