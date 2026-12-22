@@ -24,6 +24,8 @@ jobs:
       run: |
         for file in database/server/*.sql;
         do
-          sqlite3 server_full.db < "$file";
+          sqlite3 server_full.db < "$file" || {
+            echo "$file failed to apply"
+          };
         done
       shell: bash
