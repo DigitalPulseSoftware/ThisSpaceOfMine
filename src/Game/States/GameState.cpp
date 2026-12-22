@@ -12,7 +12,7 @@
 #include <ClientLib/RenderConstants.hpp>
 #include <ClientLib/ToolMenu.hpp>
 #include <ClientLib/Components/AnimationComponent.hpp>
-#include <ClientLib/Components/ChunkNetworkMapComponent.hpp>
+#include <ClientLib/Components/AudioListenerComponent.hpp>
 #include <ClientLib/Components/ClientEntityNetworkIndex.hpp>
 #include <ClientLib/Components/ClientInteractibleComponent.hpp>
 #include <ClientLib/Components/EnvironmentComponent.hpp>
@@ -109,6 +109,7 @@ namespace tsom
 
 		m_cameraEntity = CreateEntity();
 		{
+			m_cameraEntity.emplace<AudioListenerComponent>();
 			auto& cameraNode = m_cameraEntity.emplace<Nz::NodeComponent>();
 
 			m_frameGraph = filesystem.Load<Nz::ScriptableFrameGraph>("CookedAssets/Passes/3d.lua");
