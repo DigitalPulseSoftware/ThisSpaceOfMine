@@ -1,0 +1,68 @@
+name: Validate SQL and regenerate database dump
+
+permissions:
+  contents: read
+
+on:
+  push:
+    paths:
+      - 'database/server/*.sql'
+  pull_request:
+    paths:
+      - 'database/server/*.sql'
+
+jobs:
+  build:
+    name: Validate SQL files
+    runs-on: ubuntu-slim
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - name: Rebuild database by applying each script incrementally
+      shell: bash
+      env:
+        LC_ALL: C
+      run: |
+        set -Eeuo pipefail
+        shopt -s nullglob
+
+        sql_files=(database/server/*.sql)
+        DB="${RUNNER_TEMP}/server_full.db"
+        DUMP="${RUNNER_TEMP}/server_full.sql"
+          ERROR_LOG="${RUNNER_TEMP}/sqlite3-error.log"
+
+        for FILE in "${sql_files[@]}"; do
+          if sqlite3 -bail "$DB" < "$FILE" 2> "$ERROR_LOG"; then
+            echo "Successfully applied ${FILE}"
+          else
+            RET_CODE=$?
+            echo "::error file=${FILE}::Failed to apply $FILE (exit code ${RET_CODE})"
+            if [[ -s "$ERROR_LOG" ]]; then
+              cat "$ERROR_LOG" >&2
+            fi
+            exit "$RET_CODE"
+          fi
+        done
+
+        # Check foreign key integrity
+        FK_VIOLATIONS=$(sqlite3 -batch -noheader "$DB" 'PRAGMA foreign_key_check;')
+
+        if [[ -n "$FK_VIOLATIONS" ]]; then
+          echo "::error::Foreign key violations detected:"
+          echo "$FK_VIOLATIONS"
+          exit 1
+        fi
+
+        echo "Database successfully rebuilt!"
+
+        echo "Generating SQL dump..."
+        sqlite3 -batch "$DB" .dump > "$DUMP"
+
+    - name: Upload database dump
+      uses: actions/upload-artifact@v7
+      with:
+        name: server-database
+        path: ${{ runner.temp }}/server_full.sql
+        if-no-files-found: error
