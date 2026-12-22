@@ -1,0 +1,28 @@
+name: Validate SQL and regenerate database dump
+
+permissions:
+  contents: write
+
+on:
+  push:
+    paths:
+      - 'database/server/**'
+  pull_request:
+    paths:
+      - 'database/server/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-slim
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+    - name: Rebuild database by applying each script incrementally
+      run: |
+        for file in database/server/*.sql;
+        do
+          sqlite3 server_full.db < "$file";
+        done
+      shell: bash
