@@ -20,7 +20,7 @@ namespace tsom::Constants
 
 	// Network constants
 	constexpr Nz::UInt32 NetworkChannelCount = 3;
-	constexpr Nz::UInt32 ProtocolRequiredClientVersion = BuildVersion(0, 10, 0);
+	constexpr Nz::UInt32 ProtocolRequiredClientVersion = BuildVersion(0, 11, 0);
 	constexpr Nz::Time TickDuration = Nz::Time::TickDuration(60);
 	constexpr std::size_t TargetInputBufferSize = 3;
 
