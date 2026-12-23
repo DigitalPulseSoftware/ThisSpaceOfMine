@@ -18,10 +18,9 @@ return {
 
 		local planet = chunk:GetContainer()
 		local blockLibrary = planet:GetBlockLibrary()
-		local blockCount = chunk:GetBlockCount()
 
-		local torusBlock = blockLibrary:GetBlockIndex(blockType)
-		if not torusBlock then
+		local targetBlock = blockLibrary:GetBlockIndex(blockType)
+		if not targetBlock then
 			error("invalid block " .. blockType)
 		end
 
@@ -52,7 +51,7 @@ return {
 
 					local dist = sdSphere(blockPosScaled, radius)
 					if dist < 0 then
-						content[blockLocalIndex] = torusBlock
+						content[blockLocalIndex] = targetBlock
 					end
 
 					::continue::
