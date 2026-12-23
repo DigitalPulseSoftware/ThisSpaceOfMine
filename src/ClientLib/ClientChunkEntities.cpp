@@ -43,6 +43,10 @@ namespace tsom
 	{
 		auto& clientAssets = app.GetComponent<ClientAssetLibraryAppComponent>();
 
+		// Limit max chunk updates to avoid freezes on LOD switch
+		auto& taskScheduler = m_application.GetComponent<Nz::TaskSchedulerAppComponent>();
+		m_maxConcurrentJobs = std::max(taskScheduler.GetWorkerCount(), 4u);
+
 		std::shared_ptr<Nz::Material> blockMaterial = clientAssets.QueryMaterial("Chunk");
 		if (!blockMaterial)
 		{

@@ -37,14 +37,13 @@ namespace tsom
 	m_blockLibrary(blockLibrary),
 	m_isDynamicColliderDirty(false),
 	m_isStatic(isStatic),
-	m_isSwitchingContainer(false)
+	m_isSwitchingContainer(false),
+	m_maxConcurrentJobs(Nz::MaxValue())
 	{
 		auto& layerData = m_blockLibrary.GetLayerData(m_layerIndex);
 
 		// Fluids require dynamic colliders to properly detect entities inside of them
 		m_requiresDynamicColliders = !m_isStatic || layerData.isFluid;
-
-		m_maxConcurrentJobs = std::max(Nz::Core::Instance()->GetHardwareInfo().GetCpuThreadCount() * 2, 4u);
 
 		BindChunkContainerSignals();
 	}
