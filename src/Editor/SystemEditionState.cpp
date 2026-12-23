@@ -952,6 +952,7 @@ namespace tsom
 		m_rootEntity.get<EntityOwnerComponent>().Register(planetEntity);
 
 		auto& planetEntry = m_planets[fullPlanetData.planetData.uniqueId];
+		planetEntry.dataState = PlanetDataState::Created;
 		planetEntry.entity = planetEntity;
 		static_cast<Database::PlanetPartial&>(planetEntry.planetData) = std::move(fullPlanetData.planetData);
 
