@@ -311,8 +311,19 @@ namespace tsom
 		if (m_config.pauseWhenEmpty && m_players.begin() == m_players.end())
 			return Nz::Time::Milliseconds(50);
 
+		constexpr std::size_t MaxDelayedTick = 20;
+
 		m_tickAccumulator += elapsedTime;
-		while (m_tickAccumulator >= m_tickDuration)
+		std::size_t tickCount = static_cast<Nz::Int64>(m_tickAccumulator / m_tickDuration);
+		if (tickCount > MaxDelayedTick)
+		{
+			std::size_t discardedTickCount = tickCount - MaxDelayedTick;
+			spdlog::warn("Update is too slow, {} ticks have been discarded to preserve realtime", discardedTickCount);
+			m_tickAccumulator -= Nz::Time::Nanoseconds(Nz::Int64(discardedTickCount)) * m_tickDuration;
+			tickCount = MaxDelayedTick;
+		}
+
+		for (std::size_t i = 0; i < tickCount; ++i)
 		{
 			OnTick(m_tickDuration);
 			m_tickAccumulator -= m_tickDuration;
