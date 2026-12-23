@@ -15,8 +15,8 @@
 #include <NazaraUtils/EnumArray.hpp>
 #include <NazaraUtils/FunctionRef.hpp>
 #include <tsl/hopscotch_map.h>
-#include <mutex>
-#include <span>
+#include <atomic>
+#include <memory>
 #include <string>
 #include <vector>
 
