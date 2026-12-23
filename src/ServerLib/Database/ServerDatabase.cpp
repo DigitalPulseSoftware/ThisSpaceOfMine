@@ -39,6 +39,8 @@ namespace tsom
 	m_database(filename, SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE | SQLite::OPEN_NOMUTEX),
 	m_app(app)
 	{
+		m_database.exec("PRAGMA foreign_keys = ON;");
+
 		Migrate();
 		PrepareQueries();
 	}
