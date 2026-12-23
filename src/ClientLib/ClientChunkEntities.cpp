@@ -4,6 +4,7 @@
 
 #include <ClientLib/ClientChunkEntities.hpp>
 #include <ClientLib/ClientAssetLibraryAppComponent.hpp>
+#include <ClientLib/ClientBlockLibrary.hpp>
 #include <ClientLib/ClientConfigs.hpp>
 #include <ClientLib/GpuTransferAppComponent.hpp>
 #include <ClientLib/RenderConstants.hpp>
@@ -165,53 +166,46 @@ namespace tsom
 
 	ClientChunkEntities::~ClientChunkEntities() = default;
 
-	std::shared_ptr<Nz::Mesh> ClientChunkEntities::BuildMesh(const Chunk& chunk)
+	std::vector<ChunkVertex> ClientChunkEntities::BuildMesh(const Chunk& chunk)
 	{
-		std::vector<Nz::UInt32> indices;
-		std::vector<VertexStruct> vertices;
+		std::vector<ChunkVertex> vertices;
 
-		auto AddVertices = [&](const Nz::Vector3ui& /*blockIndices*/, Direction /*direction*/)
+		unsigned int faceCount = 0;
+		auto AddFace = [&](const Nz::Vector3ui& /*blockIndices*/, Direction /*direction*/)
 		{
-			Chunk::VertexAttributes vertexAttributes;
+			faceCount++;
 
-			vertexAttributes.firstIndex = Nz::SafeCast<Nz::UInt32>(vertices.size());
-			vertices.resize(vertices.size() + 4);
-			vertexAttributes.position = Nz::SparsePtr<Nz::Vector3f>(&vertices[vertexAttributes.firstIndex].position, sizeof(vertices.front()));
-			vertexAttributes.normal = Nz::SparsePtr<Nz::Vector3f>(&vertices[vertexAttributes.firstIndex].normal, sizeof(vertices.front()));
-			vertexAttributes.blockIndex = Nz::SparsePtr<Nz::UInt32>(&vertices[vertexAttributes.firstIndex].blockIndex, sizeof(vertices.front()));
+			std::size_t posIndex = vertices.size();
+			vertices.resize(posIndex + 4);
+
+			Chunk::VertexAttributes vertexAttributes;
+			vertexAttributes.position = Nz::SparsePtr<Nz::Vector3f>(&vertices[posIndex].position, sizeof(vertices.front()));
+			vertexAttributes.normal = Nz::SparsePtr<Nz::Vector3f>(&vertices[posIndex].normal, sizeof(vertices.front()));
+			vertexAttributes.blockIndex = Nz::SparsePtr<Nz::UInt32>(&vertices[posIndex].blockIndex, sizeof(vertices.front()));
 
 			return vertexAttributes;
 		};
 
-		chunk.BuildMesh(m_layerIndex, indices, m_chunkContainer->GetCenter() - m_chunkContainer->GetChunkPosition(chunk.GetIndices()), AddVertices);
-		if (indices.empty())
-			return nullptr;
-
-		std::shared_ptr<Nz::IndexBuffer> indexBuffer = std::make_shared<Nz::IndexBuffer>(Nz::IndexType::U32, Nz::SafeCast<Nz::UInt32>(indices.size()), Nz::BufferUsage::IndexBuffer, Nz::SoftwareBufferFactory, indices.data());
-		std::shared_ptr<Nz::VertexBuffer> vertexBuffer = std::make_shared<Nz::VertexBuffer>(m_chunkVertexDeclaration, Nz::SafeCast<Nz::UInt32>(vertices.size()), Nz::BufferUsage::VertexBuffer, Nz::SoftwareBufferFactory, vertices.data());
-
-		std::shared_ptr<Nz::StaticMesh> staticMesh = std::make_shared<Nz::StaticMesh>(std::move(vertexBuffer), std::move(indexBuffer));
-		staticMesh->GenerateAABB();
+		chunk.BuildMesh(m_layerIndex, AddFace);
+		if (faceCount == 0)
+			return {};
 
 #ifndef NAZARA_DEBUG
 		Nz::DegreeAnglef smoothLimitAngle = m_configFile.GetFloatValue<float>(Config::Chunk_NormalSmoothAngle);
 		if (smoothLimitAngle > 0.0f)
 		{
-			Nz::VertexMapper mapper(*staticMesh);
-			Nz::UInt32 vertexCount = mapper.GetVertexCount();
+			Nz::SparsePtr<Nz::Vector3f> normals(&vertices[0].normal, sizeof(vertices.front()));
+			Nz::SparsePtr<Nz::Vector3f> positions(&vertices[0].position, sizeof(vertices.front()));
 
-			Nz::SparsePtr<Nz::Vector3f> normals = mapper.GetComponentPtr<Nz::Vector3f>(Nz::VertexComponent::Normal);
-			Nz::SparsePtr<Nz::Vector3f> positions = mapper.GetComponentPtr<Nz::Vector3f>(Nz::VertexComponent::Position);
-
-			std::vector<Nz::Vector3f> newNormals(vertexCount);
+			std::vector<Nz::Vector3f> newNormals(vertices.size());
 
 			Nz::SpatialSort spatialSort;
-			spatialSort.Append(positions, vertexCount);
+			spatialSort.Append(positions, vertices.size());
 
 			std::vector<Nz::UInt32> sortResult;
 
 			float fLimit = smoothLimitAngle.GetCos();
-			for (Nz::UInt32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex)
+			for (Nz::UInt32 vertexIndex = 0; vertexIndex < vertices.size(); ++vertexIndex)
 			{
 				sortResult.clear();
 				spatialSort.FindPositions(positions[vertexIndex], 0.01f, sortResult);
@@ -232,16 +226,12 @@ namespace tsom
 				newNormals[vertexIndex] = normalSum.Normalize();
 			}
 
-			for (Nz::UInt32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex)
+			for (Nz::UInt32 vertexIndex = 0; vertexIndex < vertices.size(); ++vertexIndex)
 				normals[vertexIndex] = newNormals[vertexIndex];
 		}
 #endif
 
-		std::shared_ptr<Nz::Mesh> chunkMesh = std::make_shared<Nz::Mesh>();
-		chunkMesh->CreateStatic();
-		chunkMesh->AddSubmesh(std::move(staticMesh));
-
-		return chunkMesh;
+		return vertices;
 	}
 
 	auto ClientChunkEntities::ProcessChunkUpdate(const Chunk& chunk, NeighborChunkMask neighborMask) -> ColliderModelUpdateJob*
@@ -268,12 +258,25 @@ namespace tsom
 			if (m_isCollisionGenerationEnabled)
 				UpdateChunkCollider(chunkIndices, std::move(colliderUpdateJob.collider));
 
-			if (colliderUpdateJob.mesh)
+			if (!colliderUpdateJob.vertices.empty())
 			{
+				const ClientBlockLibrary& clientBlockLibrary = Nz::SafeCast<const ClientBlockLibrary&>(m_blockLibrary);
+				Nz::UInt32 faceCount = colliderUpdateJob.vertices.size() / 4;
+
+				std::shared_ptr<Nz::GraphicalMesh> gfxMesh = std::make_shared<Nz::GraphicalMesh>();
+				gfxMesh->AddSubmesh({
+					.indexBuffer = clientBlockLibrary.GetChunkIndexBuffer(faceCount),
+					.vertexBuffer = std::move(colliderUpdateJob.vertexBuffer),
+					.vertexDeclaration = m_chunkVertexDeclaration,
+					.aabb = colliderUpdateJob.aabb,
+					.indexType = Nz::IndexType::U32,
+					.indexCount = faceCount * 6
+				});
+
 				auto& gfxComponent = chunkEntity.get_or_emplace<Nz::GraphicsComponent>();
 				gfxComponent.Clear();
 
-				std::shared_ptr<Nz::Model> model = std::make_shared<Nz::Model>(std::move(colliderUpdateJob.mesh));
+				std::shared_ptr<Nz::Model> model = std::make_shared<Nz::Model>(std::move(gfxMesh));
 				model->SetMaterial(0, m_chunkMaterial);
 				model->UpdateRenderLayer(m_blockLibrary.GetLayerData(m_layerIndex).renderLayer);
 
@@ -322,13 +325,19 @@ namespace tsom
 				ChunkReadLock lock(updateJob->chunk.get());
 				if (updateJob->chunk->HasContent()) //< We need to re-check because the chunk may have lost its content (become full empty) since task was scheduled
 				{
-					std::shared_ptr<Nz::Mesh> mesh = BuildMesh(*updateJob->chunk);
-					if (mesh)
+					updateJob->vertices = BuildMesh(*updateJob->chunk);
+					if (!updateJob->vertices.empty())
 					{
+						updateJob->aabb = Nz::ComputeAABB(Nz::SparsePtr<const Nz::Vector3f>(&updateJob->vertices[0].position, sizeof(ChunkVertex)), Nz::SafeCaster(updateJob->vertices.size()));
+
+						// TODO: handle resizable bar path here
+
 						updateJob->taskCount++;
-						gpuTransfers.RecordAsyncCommands([updateJob, mesh](Nz::GpuAsyncCommands& asyncTransfer)
+						gpuTransfers.RecordAsyncCommands([updateJob](Nz::GpuAsyncCommands& asyncTransfer)
 						{
-							updateJob->mesh = Nz::GraphicalMesh::BuildFromMesh(asyncTransfer, *mesh);
+							Nz::GpuDevice& gpuDevice = *Nz::Graphics::Instance()->GetGpuDevice();
+							updateJob->vertexBuffer = gpuDevice.InstantiateBuffer(updateJob->vertices.size() * sizeof(ChunkVertex), Nz::BufferUsage::VertexBuffer | Nz::BufferUsage::DeviceLocal);
+							updateJob->vertexBuffer->Fill(asyncTransfer, updateJob->vertices.data(), 0, updateJob->vertices.size() * sizeof(ChunkVertex));
 							asyncTransfer.AddCompletionCallback([updateJob]
 							{
 								updateJob->jobDone++;

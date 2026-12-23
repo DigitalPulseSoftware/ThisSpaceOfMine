@@ -69,7 +69,7 @@ namespace tsom
 
 			virtual std::pair<std::shared_ptr<Nz::Collider3D>, Nz::Vector3f> BuildBlockCollider(const Nz::Vector3ui& blockIndices, float scale = 1.f) const = 0;
 			virtual ColliderData BuildCollider(std::size_t layerIndex, bool buildDynamicCollider) const = 0;
-			virtual void BuildMesh(std::size_t layerIndex, std::vector<Nz::UInt32>& indices, const Nz::Vector3f& center, const Nz::FunctionRef<VertexAttributes(const Nz::Vector3ui& blockIndices, Direction direction)>& addFace) const = 0;
+			virtual void BuildMesh(std::size_t layerIndex, const Nz::FunctionRef<VertexAttributes(const Nz::Vector3ui& blockIndices, Direction direction)>& addFace) const = 0;
 
 			inline void ClearContent();
 
@@ -153,7 +153,6 @@ namespace tsom
 
 			struct VertexAttributes
 			{
-				Nz::UInt32 firstIndex;
 				Nz::SparsePtr<Nz::Vector3f> position;
 				Nz::SparsePtr<Nz::Vector3f> normal;
 				Nz::SparsePtr<Nz::UInt32> blockIndex;

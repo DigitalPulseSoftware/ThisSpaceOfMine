@@ -5,6 +5,7 @@
 #include <CommonLib/BlockLibrary.hpp>
 #include <CommonLib/PhysicsConstants.hpp>
 #include <NazaraUtils/Algorithm.hpp>
+#include <NazaraUtils/CallOnExit.hpp>
 #include <fmt/format.h>
 #include <frozen/string.h>
 #include <frozen/unordered_map.h>
@@ -61,6 +62,62 @@ namespace nlohmann
 
 namespace tsom
 {
+	void BlockLibrary::GetChunkIndices(Nz::UInt32 faceCount, Nz::FunctionRef<void(std::shared_ptr<const Nz::UInt32[]>)> callback) const
+	{
+		// FIXME: I'm not sure this method belongs here
+		NazaraAssertMsg(faceCount <= (1u << 29), "too many faces");
+		Nz::UInt32 requiredIndices = faceCount * 6;
+
+		while (requiredIndices > m_chunkIndicesCount)
+		{
+			if (!m_isRebuildingChunkIndices.test_and_set(std::memory_order_acquire))
+			{
+				// lock acquired, rebuild chunk indices
+
+				NAZARA_DEFER({
+					// Release lock and waiting threads
+					m_isRebuildingChunkIndices.clear(std::memory_order_release);
+					m_isRebuildingChunkIndices.notify_all();
+				});
+
+				// Double-check the indices count as it may have changed before taking the lock
+				Nz::UInt32 oldChunkIndices = m_chunkIndicesCount.load(std::memory_order_relaxed);
+				if (requiredIndices > oldChunkIndices)
+				{
+					Nz::UInt32 oldFaceCount = oldChunkIndices / 6;
+					Nz::UInt32 newFaceCount = Nz::GetNearestPowerOfTwo(faceCount);
+
+					std::shared_ptr<Nz::UInt32[]> chunkIndices = std::make_shared_for_overwrite<Nz::UInt32[]>(newFaceCount * 6);
+					if (oldChunkIndices > 0)
+						std::memcpy(chunkIndices.get(), m_chunkIndices.load(std::memory_order_relaxed).get(), oldChunkIndices * sizeof(Nz::UInt32));
+
+					for (Nz::UInt32 faceIndex = oldFaceCount; faceIndex < newFaceCount; ++faceIndex)
+					{
+						chunkIndices[faceIndex * 6 + 0] = faceIndex * 4 + 0;
+						chunkIndices[faceIndex * 6 + 1] = faceIndex * 4 + 2;
+						chunkIndices[faceIndex * 6 + 2] = faceIndex * 4 + 1;
+
+						chunkIndices[faceIndex * 6 + 3] = faceIndex * 4 + 1;
+						chunkIndices[faceIndex * 6 + 4] = faceIndex * 4 + 2;
+						chunkIndices[faceIndex * 6 + 5] = faceIndex * 4 + 3;
+					}
+
+					// Set chunk indices before chunk count as another thread could try to use it after checking it has enough indices
+					m_chunkIndices.store(std::move(chunkIndices), std::memory_order_release);
+					m_chunkIndicesCount.store(newFaceCount * 6, std::memory_order_release);
+				}
+			}
+			else
+			{
+				// Wait until lock is released
+				m_isRebuildingChunkIndices.wait(true, std::memory_order_relaxed);
+			}
+		}
+
+		// note: m_chunkIndices may have been replaced since our check but since it can only grow this isn't an issue
+		callback(m_chunkIndices.load(std::memory_order_acquire));
+	}
+
 	bool BlockLibrary::LoadFromString(std::string_view content, bool merge)
 	{
 		nlohmann::ordered_json doc = nlohmann::ordered_json::parse(content);

@@ -25,22 +25,25 @@ namespace tsom
 	class TSOM_CLIENTLIB_API ClientBlockLibrary : public BlockLibrary
 	{
 		public:
-			inline ClientBlockLibrary(Nz::ApplicationBase& applicationBase);
+			inline ClientBlockLibrary(Nz::ApplicationBase& applicationBase, Nz::GpuDevice& gpuDevice);
 			~ClientBlockLibrary() = default;
 
-			void BuildTexture(Nz::GpuDevice& gpuDevice);
+			void BuildTexture();
 
 			inline const std::shared_ptr<Nz::TextureAsset>& GetBlockTexture(CookedBlockRegistry::TextureType textureType) const;
+			const std::shared_ptr<Nz::GpuBuffer>& GetChunkIndexBuffer(Nz::UInt32 faceCount) const;
 			inline const std::shared_ptr<Nz::GpuBuffer>& GetGlobalBlockBuffer() const;
 			inline const std::shared_ptr<Nz::TextureAsset>& GetPreviewTexture(BlockIndex blockIndex) const;
 
 			bool LoadFromString(std::string_view content, bool merge = false) override;
 
 		private:
+			mutable std::shared_ptr<Nz::GpuBuffer> m_chunkIndexBuffer;
 			std::shared_ptr<Nz::GpuBuffer> m_globalBlockBuffer;
 			std::vector<std::shared_ptr<Nz::TextureAsset>> m_previewTextures;
 			Nz::EnumArray<CookedBlockRegistry::TextureType, std::shared_ptr<Nz::TextureAsset>> m_blockTextures;
 			Nz::ApplicationBase& m_applicationBase;
+			Nz::GpuDevice& m_gpuDevice;
 			void* m_globalBlockBufferPtr;
 	};
 }

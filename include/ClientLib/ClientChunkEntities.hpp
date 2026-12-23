@@ -20,20 +20,23 @@ namespace Nz
 	class EnttWorld;
 	class GpuAsyncCommands;
 	class GraphicalMesh;
-	class Mesh;
 	class MaterialInstance;
 	class TaskScheduler;
+	class VertexBuffer;
 	class VertexDeclaration;
 }
 
 namespace tsom
 {
-	struct VertexStruct
+	struct ChunkVertex
 	{
 		Nz::Vector3f position;
 		Nz::Vector3f normal;
 		Nz::UInt32 blockIndex;
 	};
+
+	static_assert(sizeof(ChunkVertex) == (3 + 3) * sizeof(float) + 1 * sizeof(Nz::UInt32));
+	static_assert(alignof(ChunkVertex) == 4);
 
 	class ConfigFile;
 
@@ -54,10 +57,12 @@ namespace tsom
 			struct ColliderModelUpdateJob : UpdateJob
 			{
 				Chunk::ColliderData collider;
-				std::shared_ptr<Nz::GraphicalMesh> mesh;
+				Nz::Boxf aabb;
+				std::shared_ptr<Nz::GpuBuffer> vertexBuffer;
+				std::vector<ChunkVertex> vertices;
 			};
 
-			std::shared_ptr<Nz::Mesh> BuildMesh(const Chunk& chunk);
+			std::vector<ChunkVertex> BuildMesh(const Chunk& chunk);
 			ColliderModelUpdateJob* ProcessChunkUpdate(const Chunk& chunk, NeighborChunkMask neighborMask) override;
 			void UpdateChunkDebugCollider(entt::handle chunkEntity);
 

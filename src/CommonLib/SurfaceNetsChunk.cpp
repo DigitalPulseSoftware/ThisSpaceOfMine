@@ -136,7 +136,7 @@ namespace tsom
 		return { std::move(dynamicCollider), std::move(complexCollider) };
 	}
 
-	void SurfaceNetsChunk::BuildMesh(std::size_t layerIndex, std::vector<Nz::UInt32>& indices, const Nz::Vector3f& gravityCenter, const Nz::FunctionRef<VertexAttributes(const Nz::Vector3ui& blockIndices, Direction direction)>& addFace) const
+	void SurfaceNetsChunk::BuildMesh(std::size_t layerIndex, const Nz::FunctionRef<VertexAttributes(const Nz::Vector3ui& blockIndices, Direction direction)>& addFace) const
 	{
 		// Find and lock all neighbor chunks to avoid discrepancies between chunks
 		NeighborChunkArray neighborChunks;
@@ -156,42 +156,50 @@ namespace tsom
 
 		chunkLock.Lock();
 
-		BuildMesh(layerIndex, indices, addFace, true, neighborChunks);
+		BuildMesh(layerIndex, addFace, true, neighborChunks);
 	}
 
 	std::shared_ptr<Nz::Collider3D> SurfaceNetsChunk::BuildComplexCollider(std::size_t layerIndex, const NeighborChunkArray& neighborChunks) const
 	{
-		std::vector<Nz::UInt32> indices;
 		std::vector<Nz::Vector3f> positions;
 		std::vector<Nz::UInt32> triangleUserdata;
 
-		auto AddVertices = [&](const Nz::Vector3ui& blockIndices, Direction direction)
+		unsigned int faceCount = 0;
+		auto AddFace = [&](const Nz::Vector3ui& blockIndices, Direction direction)
 		{
-			VertexAttributes vertexAttributes;
+			faceCount++;
 
-			vertexAttributes.firstIndex = Nz::SafeCast<Nz::UInt32>(positions.size());
+			std::size_t posIndex = positions.size();
 			positions.resize(positions.size() + 4);
-			vertexAttributes.position = Nz::SparsePtr<Nz::Vector3f>(&positions[vertexAttributes.firstIndex]);
 
 			Nz::UInt32 localBlockIndex = GetBlockLocalIndex(blockIndices) * 6 + static_cast<Nz::UInt32>(direction);
 			triangleUserdata.push_back(localBlockIndex);
 			triangleUserdata.push_back(localBlockIndex);
 
+			VertexAttributes vertexAttributes;
+			vertexAttributes.position = Nz::SparsePtr<Nz::Vector3f>(&positions[posIndex]);
+
 			return vertexAttributes;
 		};
 
-		BuildMesh(layerIndex, indices, AddVertices, false, neighborChunks);
-		if (indices.empty())
+		BuildMesh(layerIndex, AddFace, false, neighborChunks);
+		if (faceCount == 0)
 			return nullptr;
 
-		Nz::MeshCollider3D::Settings meshSettings;
-		meshSettings.indexCount = indices.size();
-		meshSettings.indices = indices.data();
-		meshSettings.vertexCount = positions.size();
-		meshSettings.vertices = &positions[0];
-		meshSettings.triangleUserdata = &triangleUserdata[0];
+		std::shared_ptr<Nz::MeshCollider3D> collider;
+		m_owner.GetBlockLibrary().GetChunkIndices(faceCount, [&](std::shared_ptr<const Nz::UInt32[]> indices)
+		{
+			Nz::MeshCollider3D::Settings meshSettings;
+			meshSettings.indexCount = faceCount * 6;
+			meshSettings.indices = &indices[0];
+			meshSettings.vertexCount = positions.size();
+			meshSettings.vertices = &positions[0];
+			meshSettings.triangleUserdata = &triangleUserdata[0];
 
-		return std::make_shared<Nz::MeshCollider3D>(meshSettings);
+			collider = std::make_shared<Nz::MeshCollider3D>(meshSettings);
+		});
+
+		return collider;
 	}
 
 	std::shared_ptr<Nz::Collider3D> SurfaceNetsChunk::BuildSimplifiedCollider(std::size_t layerIndex, const NeighborChunkArray& neighborChunks) const
@@ -509,7 +517,7 @@ namespace tsom
 		return corners;
 	}
 
-	void SurfaceNetsChunk::BuildMesh(std::size_t layerIndex, std::vector<Nz::UInt32>& indices, const Nz::FunctionRef<VertexAttributes(const Nz::Vector3ui& blockIndices, Direction direction)>& addFace, bool generateVisualMesh, const NeighborChunkArray& neighborChunks) const
+	void SurfaceNetsChunk::BuildMesh(std::size_t layerIndex, const Nz::FunctionRef<VertexAttributes(const Nz::Vector3ui& blockIndices, Direction direction)>& addFace, bool generateVisualMesh, const NeighborChunkArray& neighborChunks) const
 	{
 		const auto& blockLibrary = m_owner.GetBlockLibrary();
 
@@ -541,18 +549,14 @@ namespace tsom
 						VertexAttributes vertexAttributes = addFace(blockIndices, direction);
 						assert(vertexAttributes.position);
 
-						constexpr std::array<Nz::UInt32, 6> s_indices = { 0, 2, 1, 1, 2, 3 };
-						for (Nz::UInt32 index : s_indices)
-							indices.push_back(vertexAttributes.firstIndex + index);
-
 						for (std::size_t vertIndex = 0; vertIndex < 4; ++vertIndex)
 							vertexAttributes.position[vertIndex] = (*corners)[faceCorners[vertIndex]];
 
 						if (vertexAttributes.normal)
 						{
 							// Per face normal
-							Nz::Vector3f n0 = Nz::Vector3f::CrossProduct(vertexAttributes.position[s_indices[1]] - vertexAttributes.position[s_indices[0]], vertexAttributes.position[s_indices[2]] - vertexAttributes.position[s_indices[0]]);
-							Nz::Vector3f n1 = Nz::Vector3f::CrossProduct(vertexAttributes.position[s_indices[4]] - vertexAttributes.position[s_indices[3]], vertexAttributes.position[s_indices[5]] - vertexAttributes.position[s_indices[3]]);
+							Nz::Vector3f n0 = Nz::Vector3f::CrossProduct(vertexAttributes.position[2] - vertexAttributes.position[0], vertexAttributes.position[1] - vertexAttributes.position[0]);
+							Nz::Vector3f n1 = Nz::Vector3f::CrossProduct(vertexAttributes.position[1] - vertexAttributes.position[3], vertexAttributes.position[2] - vertexAttributes.position[1]);
 
 							Nz::Vector3f faceNormal = Nz::Vector3f::Normalize(n0 + n1);
 							for (unsigned int i = 0; i < 4; ++i)

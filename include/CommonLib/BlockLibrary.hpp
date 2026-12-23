@@ -13,7 +13,10 @@
 #include <CommonLib/PhysicsConstants.hpp>
 #include <CommonLib/SurfaceType.hpp>
 #include <NazaraUtils/EnumArray.hpp>
+#include <NazaraUtils/FunctionRef.hpp>
 #include <tsl/hopscotch_map.h>
+#include <mutex>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -27,17 +30,18 @@ namespace tsom
 			struct LayerData;
 			struct LayerInfo;
 
-			BlockLibrary() = default;
+			inline BlockLibrary();
 			BlockLibrary(const BlockLibrary&) = delete;
 			BlockLibrary(BlockLibrary&&) = delete;
 			~BlockLibrary() = default;
 
-			void Clear();
+			inline void Clear();
 
 			inline const BlockData& GetBlockData(BlockIndex blockIndex) const;
-			inline const std::vector<BlockData>& GetBlocks() const;
-			inline const LayerData& GetLayerData(std::size_t layerIndex) const;
 			inline BlockIndex GetBlockIndex(std::string_view blockName) const;
+			inline const std::vector<BlockData>& GetBlocks() const;
+			void GetChunkIndices(Nz::UInt32 faceCount, Nz::FunctionRef<void(std::shared_ptr<const Nz::UInt32[]>)> callback) const;
+			inline const LayerData& GetLayerData(std::size_t layerIndex) const;
 			inline bool IsValidBlock(BlockIndex blockIndex) const;
 			inline bool IsValidLayer(std::size_t layerIndex) const;
 
@@ -103,6 +107,9 @@ namespace tsom
 			tsl::hopscotch_map<std::string /*name*/, std::size_t /*layerIndex*/, std::hash<std::string_view>, std::equal_to<>> m_layerIndices;
 			std::vector<BlockData> m_blocks;
 			std::vector<LayerData> m_layers;
+			mutable std::atomic_flag m_isRebuildingChunkIndices;
+			mutable std::atomic_uint32_t m_chunkIndicesCount;
+			mutable std::atomic<std::shared_ptr<const Nz::UInt32[]>> m_chunkIndices;
 	};
 }
 

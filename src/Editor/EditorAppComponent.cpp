@@ -254,7 +254,7 @@ namespace tsom
 		auto& app = GetApp();
 		auto& filesystem = app.GetComponent<Nz::FilesystemAppComponent>();
 
-		m_blockLibrary.emplace(app);
+		m_blockLibrary.emplace(app, *Nz::Graphics::Instance()->GetGpuDevice());
 		{
 			auto callback = [&](const void* ptr, Nz::UInt64 size)
 			{
@@ -269,7 +269,7 @@ namespace tsom
 				return false;
 			}
 
-			m_blockLibrary->BuildTexture(*Nz::Graphics::Instance()->GetGpuDevice());
+			m_blockLibrary->BuildTexture();
 		}
 
 		app.AddComponent<ChunkProcessorLibraryAppComponent>(*m_blockLibrary);

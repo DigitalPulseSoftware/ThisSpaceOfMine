@@ -24,7 +24,7 @@ namespace tsom
 
 			std::pair<std::shared_ptr<Nz::Collider3D>, Nz::Vector3f> BuildBlockCollider(const Nz::Vector3ui& blockIndices, float scale = 1.f) const override;
 			ColliderData BuildCollider(std::size_t layerIndex, bool buildDynamicCollider) const override;
-			void BuildMesh(std::size_t layerIndex, std::vector<Nz::UInt32>& indices, const Nz::Vector3f& center, const Nz::FunctionRef<VertexAttributes(const Nz::Vector3ui& blockIndices, Direction direction)>& addFace) const override;
+			void BuildMesh(std::size_t layerIndex, const Nz::FunctionRef<VertexAttributes(const Nz::Vector3ui& blockIndices, Direction direction)>& addFace) const override;
 
 			Nz::EnumArray<Nz::BoxCorner, Nz::Vector3f> ComputeBlockCorners(const Nz::Vector3ui& indices) const override;
 			std::optional<Nz::Vector3ui> ComputeCoordinates(const Nz::Vector3f& position) const override;
@@ -41,7 +41,7 @@ namespace tsom
 			using NeighborChunkArray = Nz::EnumArray<NeighborChunk, const Chunk*>;
 
 			Nz::EnumArray<Nz::BoxCorner, Nz::Vector3f> BuildCorners(const Nz::Vector3ui& indices, const NeighborChunkArray& neighborChunks) const;
-			void BuildMesh(std::size_t layerIndex, std::vector<Nz::UInt32>& indices, const Nz::FunctionRef<VertexAttributes(const Nz::Vector3ui& blockIndices, Direction direction)>& addFace, bool generateVisualMesh, const NeighborChunkArray& neighborChunks) const;
+			void BuildMesh(std::size_t layerIndex, const Nz::FunctionRef<VertexAttributes(const Nz::Vector3ui& blockIndices, Direction direction)>& addFace, bool generateVisualMesh, const NeighborChunkArray& neighborChunks) const;
 			std::shared_ptr<Nz::Collider3D> BuildComplexCollider(std::size_t layerIndex, const NeighborChunkArray& neighborChunks) const;
 			std::shared_ptr<Nz::Collider3D> BuildSimplifiedCollider(std::size_t layerIndex, const NeighborChunkArray& neighborChunks) const;
 

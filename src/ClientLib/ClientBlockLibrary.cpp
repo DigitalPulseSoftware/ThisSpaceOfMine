@@ -84,11 +84,11 @@ namespace tsom
 		constexpr GlobalBlockBufferOffsets s_blockBufferOffsets = BuildGlobalBlockBufferOffsets();
 	}
 
-	void ClientBlockLibrary::BuildTexture(Nz::GpuDevice& gpuDevice)
+	void ClientBlockLibrary::BuildTexture()
 	{
 		std::size_t bufferSize = s_blockBufferOffsets.fieldOffsets.GetAlignedSize() * m_blocks.size();
 
-		m_globalBlockBuffer = gpuDevice.InstantiateBuffer(bufferSize, Nz::BufferUsage::DeviceLocal | Nz::BufferUsage::StorageBuffer | Nz::BufferUsage::PersistentMapping);
+		m_globalBlockBuffer = m_gpuDevice.InstantiateBuffer(bufferSize, Nz::BufferUsage::DeviceLocal | Nz::BufferUsage::StorageBuffer | Nz::BufferUsage::PersistentMapping);
 		m_globalBlockBufferPtr = m_globalBlockBuffer->Map(0, bufferSize);
 
 		auto& fs = m_applicationBase.GetComponent<Nz::FilesystemAppComponent>();
@@ -164,7 +164,7 @@ namespace tsom
 		{
 			if (sliceCount > 0)
 			{
-				blockTextures[type] = gpuDevice.InstantiateTexture({
+				blockTextures[type] = m_gpuDevice.InstantiateTexture({
 					.pixelFormat = textureFormat[type],
 					.type = Nz::ImageType::E2D_Array,
 					.layerCount = sliceCount,
@@ -256,5 +256,20 @@ namespace tsom
 			return false;
 
 		return true;
+	}
+
+	const std::shared_ptr<Nz::GpuBuffer>& ClientBlockLibrary::GetChunkIndexBuffer(Nz::UInt32 faceCount) const
+	{
+		Nz::UInt64 requiredSize = faceCount * 6 * sizeof(Nz::UInt32);
+		if (!m_chunkIndexBuffer || m_chunkIndexBuffer->GetSize() < requiredSize)
+		{
+			Nz::UInt64 bufferSize = Nz::GetNearestPowerOfTwo(faceCount) * 6 * sizeof(Nz::UInt32);
+			GetChunkIndices(faceCount, [&](std::shared_ptr<const Nz::UInt32[]> indices)
+			{
+				m_chunkIndexBuffer = m_gpuDevice.InstantiateBuffer(bufferSize, Nz::BufferUsage::IndexBuffer | Nz::BufferUsage::DeviceLocal, &indices[0]);
+			});
+		}
+
+		return m_chunkIndexBuffer;
 	}
 }

@@ -4,8 +4,9 @@
 
 namespace tsom
 {
-	inline ClientBlockLibrary::ClientBlockLibrary(Nz::ApplicationBase& applicationBase) :
+	inline ClientBlockLibrary::ClientBlockLibrary(Nz::ApplicationBase& applicationBase, Nz::GpuDevice& gpuDevice) :
 	m_applicationBase(applicationBase),
+	m_gpuDevice(gpuDevice),
 	m_globalBlockBufferPtr(nullptr)
 	{
 	}

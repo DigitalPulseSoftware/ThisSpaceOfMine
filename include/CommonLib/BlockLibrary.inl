@@ -4,6 +4,11 @@
 
 namespace tsom
 {
+	inline BlockLibrary::BlockLibrary() :
+	m_chunkIndicesCount(0)
+	{
+	}
+
 	inline void BlockLibrary::Clear()
 	{
 		m_blockIndices.clear();
@@ -17,6 +22,15 @@ namespace tsom
 		return m_blocks[blockIndex];
 	}
 
+	inline BlockIndex BlockLibrary::GetBlockIndex(std::string_view blockName) const
+	{
+		auto it = m_blockIndices.find(blockName);
+		if (it == m_blockIndices.end())
+			return InvalidBlockIndex;
+
+		return it->second;
+	}
+
 	inline auto BlockLibrary::GetBlocks() const -> const std::vector<BlockData>&
 	{
 		return m_blocks;
@@ -25,15 +39,6 @@ namespace tsom
 	inline auto BlockLibrary::GetLayerData(std::size_t layerIndex) const -> const LayerData&
 	{
 		return m_layers[layerIndex];
-	}
-
-	inline BlockIndex BlockLibrary::GetBlockIndex(std::string_view blockName) const
-	{
-		auto it = m_blockIndices.find(blockName);
-		if (it == m_blockIndices.end())
-			return InvalidBlockIndex;
-
-		return it->second;
 	}
 
 	inline bool BlockLibrary::IsValidBlock(BlockIndex blockIndex) const
