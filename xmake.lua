@@ -137,7 +137,7 @@ target("CommonLib", function ()
 				local git = assert(find_git(), "git not found")
 				local tag = os.iorunv(git, {"describe", "--abbrev=0", "--tags"}):trim()
 				local version = semver.new(tag)
-				target:set("version", version:shortstr())
+				target:set("version", version:rawstr())
 			end,
 			catch
 			{
@@ -198,7 +198,7 @@ target("CommonLib", function ()
 
 		local dependfile = target:dependfile("versioninfo")
 		depend.on_changed(function ()
-			progress.show(opt.progress, "${color.build.target}updating version info (%s on %s@%s)", targetversion:shortstr(), commitHash, branch)
+			progress.show(opt.progress, "${color.build.target}updating version info (%s on %s@%s)", targetversion:rawstr(), commitHash, branch)
 			local content = string.format([[
 // this file was automatically generated
 // no header guards
@@ -206,13 +206,14 @@ target("CommonLib", function ()
 std::uint32_t GameMajorVersion = %s;
 std::uint32_t GameMinorVersion = %s;
 std::uint32_t GamePatchVersion = %s;
+std::string_view GameSuffixVersion = "%s";
 std::string_view BuildPlatform = "%s";
 std::string_view BuildArch = "%s";
 std::string_view BuildSystem = "%s";
 std::string_view BuildBranch = "%s";
 std::string_view BuildCommit = "%s";
 std::string_view BuildCommitDate = "%s";
-]], targetversion:major(), targetversion:minor(), targetversion:patch(), targetplat, targetarch, system, branch, commitHash, commitDate)
+]], targetversion:major(), targetversion:minor(), targetversion:patch(), table.concat(targetversion:prerelease(), "-"), targetplat, targetarch, system, branch, commitHash, commitDate)
 			if not os.isfile(targetfile) or io.readfile(targetfile) ~= content then
 				io.writefile(targetfile, content)
 			end
@@ -221,7 +222,7 @@ std::string_view BuildCommitDate = "%s";
 			dependfile = dependfile, 
 			files = targetfile,
 			changed = target:is_rebuilt(),
-			values = {targetversion:shortstr(), targetplat, targetarch, system, branch, commitHash, commitDate}
+			values = {targetversion:rawstr(), targetplat, targetarch, system, branch, commitHash, commitDate}
 		})
 	end)
 end)

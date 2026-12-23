@@ -15,9 +15,9 @@ namespace tsom
 	std::string GetVersionInfo()
 	{
 		if (IsDevVersion())
-			return fmt::format("TSOM {}.{}.{} ({})", GameMajorVersion, GameMinorVersion, GamePatchVersion, BuildBranch);
+			return fmt::format("TSOM {}.{}.{}{} ({})", GameMajorVersion, GameMinorVersion, GamePatchVersion, GameSuffixVersion, BuildBranch);
 		else
-			return fmt::format("TSOM {}.{}.{}", GameMajorVersion, GameMinorVersion, GamePatchVersion, BuildBranch);
+			return fmt::format("TSOM {}.{}.{}{}", GameMajorVersion, GameMinorVersion, GamePatchVersion, GameSuffixVersion);
 	}
 
 	bool IsDevVersion()
