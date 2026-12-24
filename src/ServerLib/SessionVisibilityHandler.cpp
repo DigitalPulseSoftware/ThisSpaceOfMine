@@ -5,6 +5,7 @@
 #include <ServerLib/SessionVisibilityHandler.hpp>
 #include <CommonLib/CharacterController.hpp>
 #include <CommonLib/ChunkContainer.hpp>
+#include <CommonLib/ChunkLock.hpp>
 #include <CommonLib/EntityClass.hpp>
 #include <CommonLib/NetworkSession.hpp>
 #include <CommonLib/Components/ChunkContainerComponent.hpp>
@@ -585,6 +586,7 @@ namespace tsom
 		{
 			ChunkWithPos chunk = m_orderedChunkList.back();
 			m_orderedChunkList.pop_back();
+			m_resetChunk.UnboundedReset(chunk.chunkIndex);
 
 			ChunkData& visibleChunk = m_visibleChunks[chunk.chunkIndex];
 
@@ -596,6 +598,7 @@ namespace tsom
 			chunkResetPacket.entityId = chunk.ownerId;
 			chunkResetPacket.tickIndex = tickIndex;
 
+			ChunkReadLock chunkReadLock(visibleChunk.chunk);
 			if (visibleChunk.chunk->HasContent())
 			{
 				unsigned int blockCount = chunkSize.x * chunkSize.y * chunkSize.z;
@@ -621,7 +624,6 @@ namespace tsom
 				m_networkSession->SendPacket(chunkResetPacket);
 			}
 
-			m_resetChunk.UnboundedReset(chunk.chunkIndex);
 		}
 
 		// If we get there, we didn't hit the concurrent chunk limit, we can clear the chunk bitset
