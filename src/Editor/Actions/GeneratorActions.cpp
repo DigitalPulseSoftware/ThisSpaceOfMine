@@ -122,7 +122,7 @@ namespace tsom
 
 
 	UpdateGeneratorPropertyAction::UpdateGeneratorPropertyAction(Nz::UInt32 actionIndex, Nz::Uuid planetUuid, std::size_t generatorIndex, std::string propertyName, EntityProperty propertyValue) :
-	UpdateGeneratorAction("update_generator_property", actionIndex, "Update generator property", planetUuid, generatorIndex),
+	UpdateGeneratorAction("update_generator_property", actionIndex, "Update generator property " + propertyName, planetUuid, generatorIndex),
 	m_propertyName(std::move(propertyName)),
 	m_newValue(std::move(propertyValue))
 	{

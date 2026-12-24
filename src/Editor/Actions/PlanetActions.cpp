@@ -206,7 +206,7 @@ namespace tsom
 
 
 	UpdatePlanetPropertyAction::UpdatePlanetPropertyAction(Nz::UInt32 actionIndex, Nz::Uuid planetUuid, std::string propertyName, EntityProperty propertyValue) :
-	UpdatePlanetAction("update_planet_property", actionIndex, "Move planet", planetUuid),
+	UpdatePlanetAction("update_planet_property", actionIndex, "Update planet property " + propertyName, planetUuid),
 	m_propertyName(std::move(propertyName)),
 	m_newValue(std::move(propertyValue))
 	{
