@@ -21,11 +21,13 @@ jobs:
         - { runner: windows-11-arm,    os: windows,      arch: arm64,  archive_ext: .zip }
         - { runner: ubuntu-26.04,      os: linux,        arch: x86_64, archive_ext: .tgz }
         - { runner: ubuntu-26.04-arm,  os: linux,        arch: arm64,  archive_ext: .tgz }
-        - { runner: ubuntu-26.04,      os: linux,        arch: x86_64, archive_ext: -server.tgz, config: --serveronly=y, cache_key: -server }
-        - { runner: ubuntu-26.04-arm,  os: linux,        arch: arm64,  archive_ext: -server.tgz, config: --serveronly=y, cache_key: -server }
+        - { runner: ubuntu-26.04,      os: linux,        arch: x86_64, archive_ext: _server.tgz, config: --serveronly=y, cache_key: -server }
+        - { runner: ubuntu-26.04-arm,  os: linux,        arch: arm64,  archive_ext: _server.tgz, config: --serveronly=y, cache_key: -server }
         - { runner: macos-26,          os: macos,        arch: x86_64, archive_ext: .tgz }
         - { runner: macos-26,          os: macos,        arch: arm64,  archive_ext: .tgz }
-        mode: [debug, releasedbg]
+        mode:
+        - { config: debug, archive_suffix: -debug }
+        - { config: releasedbg, release: true }
 
     runs-on: ${{ matrix.platform.runner }}
 
@@ -36,7 +38,7 @@ jobs:
       shell: bash
 
     - name: "Set OUTPUT_FILE variable"
-      run: echo "OUTPUT_FILE=ThisSpaceOfMine_${{ matrix.platform.os }}_${{ matrix.platform.arch }}_${{ matrix.mode }}${{ matrix.platform.archive_ext }}" >> $GITHUB_ENV
+      run: echo "OUTPUT_FILE=ThisSpaceOfMine_${{ matrix.platform.os }}-${{ matrix.platform.arch }}${{ matrix.mode.archive_suffix }}${{ matrix.platform.archive_ext }}" >> $GITHUB_ENV
       shell: bash
 
     # Force xmake to a specific folder (for cache)
@@ -71,10 +73,10 @@ jobs:
       uses: actions/cache/restore@v6
       with:
         path: ${{ env.XMAKE_GLOBALDIR }}/.xmake/packages
-        key: ${{ matrix.platform.os }}-${{ matrix.platform.arch }}-${{ matrix.mode }}-${{ steps.dep_hash.outputs.hash }}-W${{ steps.cache_key.outputs.key }}${{ matrix.platform.cache_key }}
+        key: ${{ matrix.platform.os }}-${{ matrix.platform.arch }}-${{ matrix.mode.config }}-${{ steps.dep_hash.outputs.hash }}-W${{ steps.cache_key.outputs.key }}${{ matrix.platform.cache_key }}
 
     - name: Configure xmake and install dependencies
-      run: xmake config --arch=${{ matrix.platform.arch }} --mode=${{ matrix.mode }} ${{ matrix.platform.config }} --yes --policies=package.precompiled:n
+      run: xmake config --arch=${{ matrix.platform.arch }} --mode=${{ matrix.mode.config }} ${{ matrix.platform.config }} --yes --policies=package.precompiled:n
 
     # Save dependencies
     - name: Save cached xmake dependencies
@@ -146,7 +148,7 @@ jobs:
     # Release tags (for tags)
     - name: Upload binaries to release (Tag)
       uses: svenstaro/upload-release-action@v2
-      if: ${{ startsWith(github.event.ref, 'refs/tags/') && matrix.mode == 'releasedbg' }}
+      if: ${{ startsWith(github.event.ref, 'refs/tags/') && matrix.mode.release }}
       with:
         repo_token: ${{ secrets.GITHUB_TOKEN }}
         file: ${{ env.OUTPUT_FILE }}
@@ -156,7 +158,7 @@ jobs:
 
     - name: Upload checksum to release (Tag)
       uses: svenstaro/upload-release-action@v2
-      if: ${{ startsWith(github.event.ref, 'refs/tags/') && matrix.mode == 'releasedbg' }}
+      if: ${{ startsWith(github.event.ref, 'refs/tags/') && matrix.mode.release }}
       with:
         repo_token: ${{ secrets.GITHUB_TOKEN }}
         file: ${{ env.OUTPUT_FILE }}.sha256
