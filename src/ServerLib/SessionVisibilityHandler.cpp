@@ -543,7 +543,6 @@ namespace tsom
 
 	void SessionVisibilityHandler::DispatchChunkReset(Nz::UInt16 tickIndex)
 	{
-		std::unique_lock lock(m_chunkBitsetsMutex); //< TODO: Replace mutex by atomic bitset
 		if (m_rebuildOrderedChunkList)
 		{
 			m_orderedChunkList.clear();
