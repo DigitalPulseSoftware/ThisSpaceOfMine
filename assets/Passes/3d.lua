@@ -5,7 +5,7 @@ return function (config)
 
 	frameGraph:AddPass("Depth Prepass", "Raster", {
 		Config = {
-			RenderQueues = "ForwardOpaque"
+			RenderQueues = "DepthOpaque"
 		},
 		DepthStencil = {
 			Clear = ClearDepth.Viewer,
