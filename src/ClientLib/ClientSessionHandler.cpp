@@ -118,7 +118,7 @@ namespace tsom
 
 	const Nz::Node* ClientSessionHandler::GetEnvironmentNode(Packets::Helper::EnvironmentId environmentIndex) const
 	{
-		if (environmentIndex > m_environments.size() || !m_environments[environmentIndex])
+		if (environmentIndex >= m_environments.size() || !m_environments[environmentIndex])
 			return nullptr;
 
 		return m_environments[environmentIndex]->rootEntity.try_get<Nz::NodeComponent>();
