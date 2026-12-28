@@ -50,6 +50,8 @@ namespace tsom
 
 	ServerEnvironment::~ServerEnvironment()
 	{
+		NazaraAssertMsg(m_world->GetAliveEntityCount() == 0, "environment was not cleared");
+
 		ForEachPlayer([this](ServerPlayer& player)
 		{
 			player.RemoveFromEnvironment(this);
