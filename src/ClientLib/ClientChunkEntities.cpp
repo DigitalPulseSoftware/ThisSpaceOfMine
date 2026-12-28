@@ -257,7 +257,7 @@ namespace tsom
 		{
 			ColliderModelUpdateJob&& colliderUpdateJob = static_cast<ColliderModelUpdateJob&&>(job);
 
-			entt::handle chunkEntity = Nz::Retrieve(m_chunkEntities, chunkIndices);
+			entt::handle chunkEntity = CreateOrGetChunkEntity(chunkIndices);
 
 			if (m_isCollisionGenerationEnabled)
 				UpdateChunkCollider(chunkIndices, std::move(colliderUpdateJob.collider));
@@ -352,21 +352,26 @@ namespace tsom
 
 				updateJob->jobDone++;
 			});
+
+			// Add neighbor chunks
+			for (NeighborChunk neighborChunk : neighborMask)
+			{
+				ChunkIndices neighborIndices = chunk.GetIndices() + s_neighborChunkOffset[neighborChunk];
+				const Chunk* neighborChunkPtr = m_chunkContainer->GetChunk(neighborIndices);
+				if (!neighborChunkPtr || !neighborChunkPtr->HasContent() || !neighborChunkPtr->IsLayerRegistered(m_layerIndex))
+					continue;
+
+				updateJob->chunkDependencies.push_back(neighborIndices);
+
+				// Trigger our neighbor update
+				if (!m_updateJobs.contains(neighborIndices))
+					ProcessChunkUpdate(*neighborChunkPtr, 0);
+			}
 		}
-
-		// Add neighbor chunks
-		for (NeighborChunk neighborChunk : neighborMask)
+		else if (auto chunkEntityIt = m_chunkEntities.find(chunk.GetIndices()); chunkEntityIt != m_chunkEntities.end())
 		{
-			ChunkIndices neighborIndices = chunk.GetIndices() + s_neighborChunkOffset[neighborChunk];
-			const Chunk* neighborChunkPtr = m_chunkContainer->GetChunk(neighborIndices);
-			if (!neighborChunkPtr || !neighborChunkPtr->HasContent() || !neighborChunkPtr->IsLayerRegistered(m_layerIndex))
-				continue;
-
-			updateJob->chunkDependencies.push_back(neighborIndices);
-
-			// Trigger our neighbor update
-			if (!m_updateJobs.contains(neighborIndices))
-				ProcessChunkUpdate(*neighborChunkPtr, 0);
+			chunkEntityIt.value().destroy();
+			m_chunkEntities.erase(chunkEntityIt);
 		}
 
 		ColliderModelUpdateJob* jobPtr = updateJob.get();

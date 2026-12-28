@@ -57,7 +57,7 @@ namespace tsom
 			void BindChunkContainerSignals();
 			void Clear();
 			void ClearChunkEntities(tsl::hopscotch_map<ChunkIndices, entt::handle>& chunkEntities);
-			void CreateChunkEntity(const ChunkIndices& chunkIndices);
+			entt::handle CreateOrGetChunkEntity(const ChunkIndices& chunkIndices);
 			void DestroyChunkEntity(const ChunkIndices& chunkIndices);
 			void FillChunks();
 			virtual UpdateJob* ProcessChunkUpdate(const Chunk& chunk, NeighborChunkMask neighborMask);

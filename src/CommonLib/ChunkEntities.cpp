@@ -19,7 +19,6 @@
 #include <Nazara/Core/Components/DisabledComponent.hpp>
 #include <Nazara/Core/Components/NodeComponent.hpp>
 #include <Nazara/Physics3D/Components/RigidBody3DComponent.hpp>
-#include <cassert>
 
 namespace tsom
 {
@@ -157,7 +156,11 @@ namespace tsom
 			for (auto&& [chunkIndices, created] : m_createdDestroyedChunks)
 			{
 				if (created)
-					CreateChunkEntity(chunkIndices);
+				{
+					const Chunk* chunk = m_chunkContainer->GetChunk(chunkIndices);
+					if (chunk->HasContent())
+						ProcessChunkUpdate(*chunk, NeighborChunkMask_All);
+				}
 				else
 					DestroyChunkEntity(chunkIndices);
 			}
@@ -170,12 +173,13 @@ namespace tsom
 				auto it = m_invalidatedChunks.begin();
 				for (; it != m_invalidatedChunks.end(); ++it)
 				{
-					UpdateChunkEntity(it.key(), it.value());
 					if (m_updateJobs.size() >= m_maxConcurrentJobs)
 					{
 						m_invalidatedChunks.erase(m_invalidatedChunks.begin(), it);
 						break;
 					}
+
+					UpdateChunkEntity(it.key(), it.value());
 				}
 
 				if (it == m_invalidatedChunks.end())
@@ -225,7 +229,7 @@ namespace tsom
 
 				auto& chunkEntry = chunkEntries.emplace_back();
 				chunkEntry.chunkCollider = chunkColliders.complexCollider;
-				chunkEntry.chunkEntity = Nz::Retrieve(m_chunkEntities, chunkIndices);
+				chunkEntry.chunkEntity = CreateOrGetChunkEntity(chunkIndices);
 				chunkEntry.chunkOffset = childDynamicCollider.offset;
 			}
 
@@ -252,7 +256,7 @@ namespace tsom
 		m_chunkContainer = std::move(chunkContainer);
 
 		// When switching containers, keep previous chunk entities alive until the switch is complete (e.g. until every chunk has been processed)
-		if (!m_isSwitchingContainer)
+		if (!m_isSwitchingContainer && m_chunkContainer && m_enableContainerSwitch)
 		{
 			m_isSwitchingContainer = true;
 			m_previousChunkEntities = std::move(m_chunkEntities);
@@ -295,17 +299,13 @@ namespace tsom
 		chunkEntities.clear();
 	}
 
-	void ChunkEntities::CreateChunkEntity(const ChunkIndices& chunkIndices)
+	entt::handle ChunkEntities::CreateOrGetChunkEntity(const ChunkIndices& chunkIndices)
 	{
-		// Entity may still exist if the chunk was destroyed and re-created in a row
-		entt::handle chunkEntity;
 		if (auto it = m_chunkEntities.find(chunkIndices); it != m_chunkEntities.end())
-			chunkEntity = it->second;
-		else
-		{
-			chunkEntity = m_world.CreateEntity();
-			m_chunkEntities.emplace(chunkIndices, chunkEntity);
-		}
+			return it->second;
+
+		entt::handle chunkEntity = m_world.CreateEntity();
+		m_chunkEntities.emplace(chunkIndices, chunkEntity);
 
 		if (m_isSwitchingContainer)
 			chunkEntity.emplace<Nz::DisabledComponent>();
@@ -343,8 +343,7 @@ namespace tsom
 			chunkEntity.emplace<Physics::ContactRemovedCallbackComponent>().callback = &BuoyancySystem::HandleContactRemoved;
 		}
 
-		if (chunk->HasContent())
-			ProcessChunkUpdate(*chunk, 0);
+		return chunkEntity;
 	}
 
 	void ChunkEntities::DestroyChunkEntity(const ChunkIndices& chunkIndices)
@@ -376,8 +375,8 @@ namespace tsom
 	{
 		m_chunkContainer->ForEachChunk([this](const ChunkIndices& chunkIndices, Chunk& chunk)
 		{
-			if (chunk.IsLayerRegistered(m_layerIndex))
-				CreateChunkEntity(chunkIndices);
+			if (chunk.IsLayerRegistered(m_layerIndex) && chunk.HasContent())
+				ProcessChunkUpdate(chunk, NeighborChunkMask_All);
 		});
 	}
 
@@ -419,23 +418,28 @@ namespace tsom
 
 				updateJob->jobDone++;
 			});
+
+			// Add neighbor chunks
+			for (NeighborChunk neighborChunk : neighborMask)
+			{
+				ChunkIndices neighborIndices = chunk.GetIndices() + s_neighborChunkOffset[neighborChunk];
+				const Chunk* neighborChunkPtr = m_chunkContainer->GetChunk(neighborIndices);
+
+				// We only need to regenerate collisions for neighbor chunks having per-face collisions (like deformed chunks)
+				if (!neighborChunkPtr || !neighborChunkPtr->HasContent() || !neighborChunkPtr->HasPerFaceCollisions() || !neighborChunkPtr->IsLayerRegistered(m_layerIndex))
+					continue;
+
+				updateJob->chunkDependencies.push_back(neighborIndices);
+
+				// Trigger our neighbor update
+				if (!m_updateJobs.contains(neighborIndices) && m_chunkEntities.contains(neighborIndices))
+					ProcessChunkUpdate(*neighborChunkPtr, 0);
+			}
 		}
-
-		// Add neighbor chunks
-		for (NeighborChunk neighborChunk : neighborMask)
+		else if (auto chunkEntityIt = m_chunkEntities.find(chunk.GetIndices()); chunkEntityIt != m_chunkEntities.end())
 		{
-			ChunkIndices neighborIndices = chunk.GetIndices() + s_neighborChunkOffset[neighborChunk];
-			const Chunk* neighborChunkPtr = m_chunkContainer->GetChunk(neighborIndices);
-
-			// We only need to regenerate collisions for neighbor chunks having per-face collisions (like deformed chunks)
-			if (!neighborChunkPtr || !neighborChunkPtr->HasContent() || !neighborChunkPtr->HasPerFaceCollisions() || !neighborChunkPtr->IsLayerRegistered(m_layerIndex))
-				continue;
-
-			updateJob->chunkDependencies.push_back(neighborIndices);
-
-			// Trigger our neighbor update
-			if (!m_updateJobs.contains(neighborIndices) && m_chunkEntities.contains(neighborIndices))
-				ProcessChunkUpdate(*neighborChunkPtr, 0);
+			chunkEntityIt.value().destroy();
+			m_chunkEntities.erase(chunkEntityIt);
 		}
 
 		UpdateJob* updateJobPtr = updateJob.get();
@@ -481,7 +485,8 @@ namespace tsom
 	{
 		if (m_isStatic)
 		{
-			entt::handle chunkEntity = Nz::Retrieve(m_chunkEntities, chunkIndices);
+			entt::handle chunkEntity = CreateOrGetChunkEntity(chunkIndices);
+
 			auto& rigidBody = chunkEntity.get<Nz::RigidBody3DComponent>();
 			if (colliderData.dynamicCollider)
 			{
