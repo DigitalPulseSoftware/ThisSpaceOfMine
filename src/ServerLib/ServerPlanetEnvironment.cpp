@@ -367,8 +367,7 @@ namespace tsom
 		Planet& planet = GetPlanet();
 		Nz::Vector3f planetCenter = planet.GetCenter();
 
-		constexpr float SpaceDistance = 500.0f;
-		constexpr float SpaceDistanceSq = SpaceDistance * SpaceDistance;
+		Nz::Boxf aabb = ComputeBoundingBox().ScaleAroundCenter(2.f);
 
 		entt::registry& registry = m_world->GetRegistry();
 		auto switchView = registry.view<Nz::NodeComponent, ClassInstanceComponent, ServerEnvironmentSwitchComponent>(entt::exclude<Nz::DisabledComponent>);
@@ -377,7 +376,7 @@ namespace tsom
 			auto& entityNode = switchView.get<Nz::NodeComponent>(entity);
 
 			Nz::Vector3f entityPosition = entityNode.GetGlobalPosition();
-			if (entityPosition.SquaredDistance(planetCenter) < SpaceDistanceSq)
+			if (aabb.Contains(entityPosition))
 				continue;
 
 			auto [cellCoordinates, localPos] = SpaceTransformations::ToLocalCoordinates(m_planetPosition/* + Nz::Vector3d(entityPosition)*/);
