@@ -116,6 +116,7 @@ namespace tsom
 			Nz::ApplicationBase& m_application;
 			Nz::EnttWorld& m_world;
 			const BlockLibrary& m_blockLibrary;
+			bool m_enableContainerSwitch;
 			bool m_isDynamicColliderDirty;
 			bool m_requiresDynamicColliders;
 			bool m_isStatic;

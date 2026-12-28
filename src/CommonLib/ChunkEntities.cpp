@@ -34,6 +34,7 @@ namespace tsom
 	m_application(application),
 	m_world(world),
 	m_blockLibrary(blockLibrary),
+	m_enableContainerSwitch(false),
 	m_isDynamicColliderDirty(false),
 	m_isStatic(isStatic),
 	m_isSwitchingContainer(false),
@@ -146,6 +147,12 @@ namespace tsom
 		{
 			job->applyFunc(indices, std::move(*job));
 			m_updateJobs.erase(indices);
+		}
+
+		if (!m_finishedJobs.empty() && m_updateJobs.empty())
+		{
+			// We cleared our task list, probably finished generating at least once, enable smooth container switch (LOD)
+			m_enableContainerSwitch = true;
 		}
 
 		m_finishedJobs.clear();
