@@ -68,6 +68,13 @@ namespace tsom
 		}
 	}
 
+	ServerSpaceEnvironment::~ServerSpaceEnvironment()
+	{
+		ClearEntities();
+
+		m_world->GetRegistry().ctx().erase<ServerSpaceEnvironment*>();
+	}
+
 	Nz::Boxf ServerSpaceEnvironment::ComputeBoundingBox() const
 	{
 		constexpr float HalfCellSize = Constants::SpaceCellSize * 0.5f;

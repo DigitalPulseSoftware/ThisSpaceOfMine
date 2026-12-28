@@ -19,7 +19,7 @@ namespace tsom
 			ServerSpaceEnvironment(ServerInstance& serverInstance, const Nz::Vector3i32& coordinates);
 			ServerSpaceEnvironment(const ServerSpaceEnvironment&) = delete;
 			ServerSpaceEnvironment(ServerSpaceEnvironment&&) = delete;
-			~ServerSpaceEnvironment() = default;
+			~ServerSpaceEnvironment();
 
 			Nz::Boxf ComputeBoundingBox() const override;
 
