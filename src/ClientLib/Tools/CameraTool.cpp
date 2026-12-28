@@ -288,7 +288,7 @@ namespace tsom
 			std::string filename = fmt::format("screenshots/tsom_{:04}{:02}{:02}_{:02}{:02}{:02}_{}.png", time->tm_year + 1900, time->tm_mon + 1, time->tm_mday, time->tm_hour, time->tm_min, time->tm_sec, s_dirNames[dir]);
 
 			std::unique_ptr<Nz::GpuAsyncCommands> asyncCommands = gpuDevice.InstantiateAsyncCommands(Nz::QueueType::Graphics);
-			face.targetTexture->Download(*asyncCommands, Nz::TextureLayout::ColorOutput, [&taskScheduler, filename = std::move(filename)](Nz::Image&& screenshotImage) mutable
+			face.targetTexture->Download(*asyncCommands, Nz::TextureLayout::ColorInput, [&taskScheduler, filename = std::move(filename)](Nz::Image&& screenshotImage) mutable
 			{
 				taskScheduler.AddTask([filename = std::move(filename), screenshot = std::move(screenshotImage)]() mutable
 				{
@@ -343,7 +343,7 @@ namespace tsom
 		spdlog::info("screenshot taken...");
 
 		std::unique_ptr<Nz::GpuAsyncCommands> asyncCommands = gpuDevice.InstantiateAsyncCommands(Nz::QueueType::Graphics);
-		screenshotTexture->Download(*asyncCommands, Nz::TextureLayout::ColorOutput, [&taskScheduler, filename = std::move(filename)](Nz::Image&& screenshotImage) mutable
+		screenshotTexture->Download(*asyncCommands, Nz::TextureLayout::ColorInput, [&taskScheduler, filename = std::move(filename)](Nz::Image&& screenshotImage) mutable
 		{
 			taskScheduler.AddTask([filename = std::move(filename), screenshot = std::move(screenshotImage)]() mutable
 			{
