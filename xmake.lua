@@ -66,7 +66,7 @@ if is_plat("macosx") then
 end
 
 add_requireconfs("fmt", { debug = is_mode("debug") })
-add_requireconfs("nzsl", "**.nzsl", { version = "1020fd7a12b3770145c6ae8ba785325df6fa9756", override = true })
+add_requireconfs("nzsl", "**.nzsl", { version = "35d2812ee6005730d493536b29fca1aa23f474ee", override = true })
 
 -- Don't link with system-installed libs on CI
 if os.getenv("CI") then
