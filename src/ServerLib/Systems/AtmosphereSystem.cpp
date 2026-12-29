@@ -27,6 +27,9 @@ namespace tsom
 
 	void AtmosphereSystem::PerformExchange(Nz::Time elapsedTime)
 	{
+		if (elapsedTime == Nz::Time::Zero())
+			return;
+
 		auto exchangeView = m_registry.view<AtmosphereMonitor, AtmosphereExchanger>(entt::exclude<Nz::DisabledComponent>);
 		for (auto&& [exchangerEntity, exchangerMonitor, exchangerData] : exchangeView.each())
 		{
