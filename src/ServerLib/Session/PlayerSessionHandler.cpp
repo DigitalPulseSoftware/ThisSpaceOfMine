@@ -37,36 +37,41 @@
 
 namespace tsom
 {
-	constexpr SessionHandler::SendAttributeTable s_packetAttributes = SessionHandler::BuildAttributeTable({
-		{ PacketIndex<Packets::S_ChatMessage>,              { .channel = 0, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_ChunkCreate>,              { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_ChunkDestroy>,             { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_ChunkReset>,               { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_ChunkUpdate>,              { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_ConsoleOutput>,            { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_DebugDrawLineList>,        { .channel = 0, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_EntitiesCreation>,         { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_EntitiesDelete>,           { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_EntitiesStateUpdate>,      { .channel = 1, .flags = Nz::ENetPacketFlag_Unreliable } },
-		{ PacketIndex<Packets::S_EntityEnvironmentUpdate>,  { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_EntityDistributionUpdate>, { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_EntityProcedureCall>,      { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_EntityPropertiesUpdate>,   { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_EnvironmentCreate>,        { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_EnvironmentDestroy>,       { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_EnvironmentsUpdateOwner>,  { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_GameData>,                 { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_PilotShip>,                { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_PilotShipFinish>,          { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_PlayerJoin>,               { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_PlayerLeave>,              { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_PlayerNameUpdate>,         { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
-	});
+	namespace NAZARA_ANONYMOUS_NAMESPACE
+	{
+		constexpr SessionHandler::SendAttributeTable s_packetAttributes = SessionHandler::BuildAttributeTable({
+			{ PacketIndex<Packets::S_ChatMessage>,              { .channel = 0, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_ChunkCreate>,              { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_ChunkDestroy>,             { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_ChunkReset>,               { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_ChunkUpdate>,              { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_ConsoleOutput>,            { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_DebugDrawLineList>,        { .channel = 0, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_EntitiesCreation>,         { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_EntitiesDelete>,           { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_EntitiesStateUpdate>,      { .channel = 1, .flags = Nz::ENetPacketFlag_Unreliable } },
+			{ PacketIndex<Packets::S_EntityEnvironmentUpdate>,  { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_EntityDistributionUpdate>, { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_EntityProcedureCall>,      { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_EntityPropertiesUpdate>,   { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_EnvironmentCreate>,        { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_EnvironmentDestroy>,       { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_EnvironmentsUpdateOwner>,  { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_GameData>,                 { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_PilotShip>,                { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_PilotShipFinish>,          { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_PlayerJoin>,               { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_PlayerLeave>,              { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_PlayerNameUpdate>,         { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } },
+		});
+	}
 
 	PlayerSessionHandler::PlayerSessionHandler(NetworkSession* session, ServerPlayer* player) :
 	SessionHandler(session),
 	m_player(player)
 	{
+		NAZARA_USE_ANONYMOUS_NAMESPACE
+
 		SetupHandlerTable(this);
 		SetupAttributeTable(s_packetAttributes);
 	}

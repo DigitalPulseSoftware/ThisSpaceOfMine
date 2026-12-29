@@ -16,15 +16,20 @@
 
 namespace tsom
 {
-	constexpr SessionHandler::SendAttributeTable s_packetAttributes = SessionHandler::BuildAttributeTable({
-		{ PacketIndex<Packets::S_AuthResponse>,   { .channel = 0, .flags = Nz::ENetPacketFlag::Reliable } },
-		{ PacketIndex<Packets::S_NetworkStrings>, { .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } }
-	});
+	namespace NAZARA_ANONYMOUS_NAMESPACE
+	{
+		constexpr SessionHandler::SendAttributeTable s_packetAttributes = SessionHandler::BuildAttributeTable({
+			{ PacketIndex<Packets::S_AuthResponse>,{ .channel = 0, .flags = Nz::ENetPacketFlag::Reliable } },
+			{ PacketIndex<Packets::S_NetworkStrings>,{ .channel = 1, .flags = Nz::ENetPacketFlag::Reliable } }
+		});
+	}
 
 	InitialSessionHandler::InitialSessionHandler(ServerInstance& instance, NetworkSession* session) :
 	SessionHandler(session),
 	m_instance(instance)
 	{
+		NAZARA_USE_ANONYMOUS_NAMESPACE
+
 		SetupHandlerTable(this);
 		SetupAttributeTable(s_packetAttributes);
 

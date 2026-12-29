@@ -9,6 +9,7 @@ option("clientlib_static", { default = false, defines = "TSOM_CLIENTLIB_STATIC"}
 option("serverlib_static", { default = false, defines = "TSOM_SERVERLIB_STATIC"})
 option("serveronly", { default = false })
 option("dev_tools", { default = true, defines = "TSOM_DEV_TOOLS" })
+option("unitybuild", { description = "Build the game using unity build", default = false })
 
 -- Simple rule to make targets inherit their version from CommonLib version (which is extracted from git in on_config callback)
 rule("inherit_version", function ()
@@ -103,6 +104,10 @@ if is_plat("windows") then
 end
 
 add_rules("@nazarautils/compiler_setup")
+
+if has_config("unitybuild") then
+	add_rules("c++.unity_build", {uniqueid = "NAZARA_UNITY_ID", batchsize = 12})
+end
 
 target("CommonLib", function ()
 	set_group("Common")

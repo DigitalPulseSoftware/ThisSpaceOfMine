@@ -20,22 +20,6 @@
 #include <sol/state.hpp>
 #include <spdlog/spdlog.h>
 
-SOL_BASE_CLASSES(Nz::Model, Nz::InstancedRenderable);
-SOL_BASE_CLASSES(Nz::SoundBuffer, Nz::SoundDataSource);
-SOL_DERIVED_CLASSES(Nz::InstancedRenderable, Nz::Model);
-SOL_DERIVED_CLASSES(Nz::SoundDataSource, Nz::SoundBuffer);
-
-namespace sol
-{
-	// Don't treat Nz::Flags as containers (despite having begin() and end())
-	template<typename E>
-	struct is_container<Nz::Flags<E>> : std::false_type {};
-
-	// Not sure why it's required for sol::var_wrapper as well
-	template<typename E>
-	struct is_container<sol::var_wrapper<Nz::Flags<E>>> : std::false_type {};
-}
-
 namespace tsom
 {
 	void ClientAssetScriptingLibrary::Register(sol::state& state)

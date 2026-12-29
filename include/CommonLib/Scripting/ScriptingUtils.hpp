@@ -11,6 +11,47 @@
 #include <entt/fwd.hpp>
 #include <sol/sol.hpp>
 
+namespace Nz
+{
+	class BoxCollider3D;
+	class Collider3D;
+	class InstancedRenderable;
+	class Model;
+	class Node;
+	class NodeComponent;
+	class PhysBody3D;
+	class PhysCharacter3D;
+	class PhysCharacter3DComponent;
+	class RigidBody3D;
+	class RigidBody3DComponent;
+	class Submesh;
+	class SkeletalMesh;
+	class StaticMesh;
+	class SoundBuffer;
+	class SoundDataSource;
+	class TranslatedRotatedCollider3D;
+}
+
+SOL_BASE_CLASSES(Nz::BoxCollider3D, Nz::Collider3D);
+SOL_BASE_CLASSES(Nz::TranslatedRotatedCollider3D, Nz::Collider3D);
+SOL_BASE_CLASSES(Nz::NodeComponent, Nz::Node);
+SOL_BASE_CLASSES(Nz::PhysCharacter3D, Nz::PhysBody3D);
+SOL_BASE_CLASSES(Nz::PhysCharacter3DComponent, Nz::PhysCharacter3D);
+SOL_BASE_CLASSES(Nz::RigidBody3D, Nz::PhysBody3D);
+SOL_BASE_CLASSES(Nz::RigidBody3DComponent, Nz::RigidBody3D);
+SOL_BASE_CLASSES(Nz::Model, Nz::InstancedRenderable);
+SOL_BASE_CLASSES(Nz::SkeletalMesh, Nz::Submesh);
+SOL_BASE_CLASSES(Nz::StaticMesh, Nz::Submesh);
+SOL_BASE_CLASSES(Nz::SoundBuffer, Nz::SoundDataSource);
+SOL_DERIVED_CLASSES(Nz::Collider3D, Nz::BoxCollider3D, Nz::TranslatedRotatedCollider3D);
+SOL_DERIVED_CLASSES(Nz::InstancedRenderable, Nz::Model);
+SOL_DERIVED_CLASSES(Nz::Node, Nz::NodeComponent);
+SOL_DERIVED_CLASSES(Nz::PhysBody3D, Nz::PhysCharacter3D, Nz::RigidBody3D);
+SOL_DERIVED_CLASSES(Nz::PhysCharacter3D, Nz::PhysCharacter3DComponent);
+SOL_DERIVED_CLASSES(Nz::RigidBody3D, Nz::RigidBody3DComponent);
+SOL_DERIVED_CLASSES(Nz::SoundDataSource, Nz::SoundBuffer);
+SOL_DERIVED_CLASSES(Nz::Submesh, Nz::SkeletalMesh, Nz::StaticMesh);
+
 namespace tsom
 {
 	TSOM_COMMONLIB_API entt::handle AssertScriptEntity(sol::table entityTable);
