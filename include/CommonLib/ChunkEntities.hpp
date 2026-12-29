@@ -96,6 +96,12 @@ namespace tsom
 				std::shared_ptr<UpdateJob> job;
 			};
 
+			struct PendingChunkUpdate
+			{
+				ChunkIndices chunkIndices;
+				NeighborChunkMask neighborMask;
+			};
+
 			NazaraSlot(ChunkContainer, OnChunkLayerAdded, m_onChunkAdded);
 			NazaraSlot(ChunkContainer, OnChunkLayerRemove, m_onChunkRemove);
 			NazaraSlot(ChunkContainer, OnChunkUpdated, m_onChunkUpdated);
@@ -106,6 +112,7 @@ namespace tsom
 			std::size_t m_layerIndex;
 			std::shared_ptr<ChunkContainer> m_chunkContainer;
 			std::vector<FinishedJob> m_finishedJobs;
+			std::vector<PendingChunkUpdate> m_pendingUpdates;
 			entt::handle m_parentEntity;
 			tsl::hopscotch_map<ChunkIndices, NeighborChunkMask> m_invalidatedChunks;
 			tsl::hopscotch_map<ChunkIndices, std::shared_ptr<UpdateJob>> m_updateJobs;

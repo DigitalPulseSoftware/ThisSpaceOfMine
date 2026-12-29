@@ -29,7 +29,9 @@ namespace tsom
 			childCollider.collider = std::make_shared<Nz::BoxCollider3D>(box.GetLengths() * m_blockSize);
 		};
 
+		ChunkReadLock readLock(this);
 		BuildCollider(m_size, GetCollisionCellMask(layerIndex), AddBox);
+		readLock.Unlock();
 
 		if (childColliders.empty())
 			return { nullptr, nullptr };
@@ -65,7 +67,9 @@ namespace tsom
 		};
 
 		Nz::EnumArray<Direction, const Chunk*> neighborChunks;
-		MultiChunkReadLock<neighborChunks.size()> chunkLock;
+		MultiChunkReadLock<neighborChunks.size() + 1> chunkLock;
+		chunkLock.AddChunk(this);
+
 		for (auto&& [dir, chunk] : neighborChunks.iter_kv())
 		{
 			chunk = m_owner.GetChunk(m_indices + s_chunkDirOffset[dir]);

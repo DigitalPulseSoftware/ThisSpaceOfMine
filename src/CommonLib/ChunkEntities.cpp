@@ -159,20 +159,17 @@ namespace tsom
 
 		{
 			std::lock_guard lock(m_chunkLock);
-
 			for (auto&& [chunkIndices, created] : m_createdDestroyedChunks)
 			{
 				if (created)
-				{
-					const Chunk* chunk = m_chunkContainer->GetChunk(chunkIndices);
-					if (chunk->HasContent())
-						ProcessChunkUpdate(*chunk, NeighborChunkMask_All);
-				}
+					m_pendingUpdates.push_back({ chunkIndices, NeighborChunkMask_All });
 				else
 					DestroyChunkEntity(chunkIndices);
 			}
 			m_createdDestroyedChunks.clear();
+		}
 
+		{
 			std::lock_guard lock2(m_invalidatedChunkMutex);
 
 			if (m_updateJobs.size() + m_invalidatedChunks.size() > m_maxConcurrentJobs)
@@ -186,7 +183,7 @@ namespace tsom
 						break;
 					}
 
-					UpdateChunkEntity(it.key(), it.value());
+					m_pendingUpdates.push_back({ it.key(), it.value() });
 				}
 
 				if (it == m_invalidatedChunks.end())
@@ -195,11 +192,15 @@ namespace tsom
 			else
 			{
 				for (auto&& [chunkIndices, neighborMask] : m_invalidatedChunks)
-					UpdateChunkEntity(chunkIndices, neighborMask);
+					m_pendingUpdates.push_back({ chunkIndices, neighborMask });
 
 				m_invalidatedChunks.clear();
 			}
 		}
+
+		for (auto&& [chunkIndices, neighborMask] : m_pendingUpdates)
+			UpdateChunkEntity(chunkIndices, neighborMask);
+		m_pendingUpdates.clear();
 
 		if (m_isSwitchingContainer && m_updateJobs.empty())
 		{
@@ -389,8 +390,6 @@ namespace tsom
 
 	auto ChunkEntities::ProcessChunkUpdate(const Chunk& chunk, NeighborChunkMask neighborMask) -> UpdateJob*
 	{
-		NazaraAssert(m_chunkEntities.contains(chunk.GetIndices()));
-
 		// Try to cancel current update job to avoid useless work
 		if (auto it = m_updateJobs.find(chunk.GetIndices()); it != m_updateJobs.end())
 		{
@@ -410,6 +409,8 @@ namespace tsom
 		};
 
 		updateJob->taskCount = 0;
+
+		ChunkReadLock lock(&chunk);
 		if (chunk.HasContent())
 		{
 			auto& taskScheduler = m_application.GetComponent<Nz::TaskSchedulerAppComponent>();
@@ -419,10 +420,7 @@ namespace tsom
 				if (updateJob->cancelled)
 					return;
 
-				ChunkReadLock lock(updateJob->chunk.get());
-				if (updateJob->chunk->HasContent()) //< We need to re-check because the chunk may have lost its content (become full empty) since task was scheduled
-					updateJob->collider = updateJob->chunk->BuildCollider(m_layerIndex, m_requiresDynamicColliders);
-
+				updateJob->collider = updateJob->chunk->BuildCollider(m_layerIndex, m_requiresDynamicColliders);
 				updateJob->jobDone++;
 			});
 
@@ -448,6 +446,7 @@ namespace tsom
 			chunkEntityIt.value().destroy();
 			m_chunkEntities.erase(chunkEntityIt);
 		}
+		lock.Unlock();
 
 		UpdateJob* updateJobPtr = updateJob.get();
 		m_updateJobs.insert_or_assign(chunk.GetIndices(), std::move(updateJob));

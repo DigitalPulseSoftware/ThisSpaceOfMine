@@ -300,6 +300,8 @@ namespace tsom
 		};
 
 		updateJob->taskCount = 0;
+
+		ChunkReadLock lock(&chunk);
 		if (chunk.HasContent())
 		{
 			auto& taskScheduler = m_application.GetComponent<Nz::TaskSchedulerAppComponent>();
@@ -311,10 +313,7 @@ namespace tsom
 					if (updateJob->cancelled)
 						return;
 
-					ChunkReadLock lock(updateJob->chunk.get());
-					if (updateJob->chunk->HasContent()) //< We need to re-check because the chunk may have lost its content (become full empty) since task was scheduled
-						updateJob->collider = updateJob->chunk->BuildCollider(m_layerIndex, m_requiresDynamicColliders);
-
+					updateJob->collider = updateJob->chunk->BuildCollider(m_layerIndex, m_requiresDynamicColliders);
 					updateJob->jobDone++;
 				});
 			}
@@ -326,28 +325,24 @@ namespace tsom
 					return;
 
 				// FIXME: If ClientChunkEntities is deleted before job finished, it can result in a crash
-				ChunkReadLock lock(updateJob->chunk.get());
-				if (updateJob->chunk->HasContent()) //< We need to re-check because the chunk may have lost its content (become full empty) since task was scheduled
+				updateJob->vertices = BuildMesh(*updateJob->chunk);
+				if (!updateJob->vertices.empty())
 				{
-					updateJob->vertices = BuildMesh(*updateJob->chunk);
-					if (!updateJob->vertices.empty())
+					updateJob->aabb = Nz::ComputeAABB(Nz::SparsePtr<const Nz::Vector3f>(&updateJob->vertices[0].position, sizeof(ChunkVertex)), Nz::SafeCaster(updateJob->vertices.size()));
+
+					// TODO: handle resizable bar path here
+
+					updateJob->taskCount++;
+					gpuTransfers.RecordAsyncCommands([updateJob](Nz::GpuAsyncCommands& asyncTransfer)
 					{
-						updateJob->aabb = Nz::ComputeAABB(Nz::SparsePtr<const Nz::Vector3f>(&updateJob->vertices[0].position, sizeof(ChunkVertex)), Nz::SafeCaster(updateJob->vertices.size()));
-
-						// TODO: handle resizable bar path here
-
-						updateJob->taskCount++;
-						gpuTransfers.RecordAsyncCommands([updateJob](Nz::GpuAsyncCommands& asyncTransfer)
+						Nz::GpuDevice& gpuDevice = *Nz::Graphics::Instance()->GetGpuDevice();
+						updateJob->vertexBuffer = gpuDevice.InstantiateBuffer(updateJob->vertices.size() * sizeof(ChunkVertex), Nz::BufferUsage::VertexBuffer | Nz::BufferUsage::DeviceLocal);
+						updateJob->vertexBuffer->Fill(asyncTransfer, updateJob->vertices.data(), 0, updateJob->vertices.size() * sizeof(ChunkVertex));
+						asyncTransfer.AddCompletionCallback([updateJob]
 						{
-							Nz::GpuDevice& gpuDevice = *Nz::Graphics::Instance()->GetGpuDevice();
-							updateJob->vertexBuffer = gpuDevice.InstantiateBuffer(updateJob->vertices.size() * sizeof(ChunkVertex), Nz::BufferUsage::VertexBuffer | Nz::BufferUsage::DeviceLocal);
-							updateJob->vertexBuffer->Fill(asyncTransfer, updateJob->vertices.data(), 0, updateJob->vertices.size() * sizeof(ChunkVertex));
-							asyncTransfer.AddCompletionCallback([updateJob]
-							{
-								updateJob->jobDone++;
-							});
+							updateJob->jobDone++;
 						});
-					}
+					});
 				}
 
 				updateJob->jobDone++;
@@ -373,6 +368,7 @@ namespace tsom
 			chunkEntityIt.value().destroy();
 			m_chunkEntities.erase(chunkEntityIt);
 		}
+		lock.Unlock();
 
 		ColliderModelUpdateJob* jobPtr = updateJob.get();
 		m_updateJobs.insert_or_assign(chunk.GetIndices(), std::move(updateJob));

@@ -116,9 +116,6 @@ namespace tsom
 		MultiChunkReadLock<s_neighborChunkOffset.size()> chunkLock;
 		for (const ChunkIndices& dir : s_neighborChunkOffset)
 		{
-			if (dir.x == 0 && dir.y == 0 && dir.z == 0)
-				continue; //< Our own chunk is already locked
-
 			const Chunk* chunk = m_owner.GetChunk(m_indices + dir);
 
 			neighborChunks[ToNeighborChunk(dir)] = chunk;
@@ -144,9 +141,6 @@ namespace tsom
 		MultiChunkReadLock<s_neighborChunkOffset.size()> chunkLock;
 		for (const ChunkIndices& dir : s_neighborChunkOffset)
 		{
-			if (dir.x == 0 && dir.y == 0 && dir.z == 0)
-				continue; //< Our own chunk is already locked
-
 			const Chunk* chunk = m_owner.GetChunk(m_indices + dir);
 
 			neighborChunks[ToNeighborChunk(dir)] = chunk;
