@@ -17,6 +17,7 @@
 #include <tsl/hopscotch_map.h>
 #include <atomic>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -109,7 +110,8 @@ namespace tsom
 			std::vector<LayerData> m_layers;
 			mutable std::atomic_flag m_isRebuildingChunkIndices;
 			mutable std::atomic_uint32_t m_chunkIndicesCount;
-			mutable std::atomic<std::shared_ptr<const Nz::UInt32[]>> m_chunkIndices;
+			mutable std::mutex m_chunkIndicesMutex;
+			mutable std::shared_ptr<const Nz::UInt32[]> m_chunkIndices;
 	};
 }
 

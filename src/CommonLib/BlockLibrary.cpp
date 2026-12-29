@@ -89,7 +89,10 @@ namespace tsom
 
 					std::shared_ptr<Nz::UInt32[]> chunkIndices = std::make_shared_for_overwrite<Nz::UInt32[]>(newFaceCount * 6);
 					if (oldChunkIndices > 0)
-						std::memcpy(chunkIndices.get(), m_chunkIndices.load(std::memory_order_relaxed).get(), oldChunkIndices * sizeof(Nz::UInt32));
+					{
+						std::lock_guard lock(m_chunkIndicesMutex);
+						std::memcpy(chunkIndices.get(), m_chunkIndices.get(), oldChunkIndices * sizeof(Nz::UInt32));
+					}
 
 					for (Nz::UInt32 faceIndex = oldFaceCount; faceIndex < newFaceCount; ++faceIndex)
 					{
@@ -103,7 +106,8 @@ namespace tsom
 					}
 
 					// Set chunk indices before chunk count as another thread could try to use it after checking it has enough indices
-					m_chunkIndices.store(std::move(chunkIndices), std::memory_order_release);
+					std::lock_guard lock(m_chunkIndicesMutex);
+					m_chunkIndices = std::move(chunkIndices);
 					m_chunkIndicesCount.store(newFaceCount * 6, std::memory_order_release);
 				}
 			}
@@ -115,7 +119,12 @@ namespace tsom
 		}
 
 		// note: m_chunkIndices may have been replaced since our check but since it can only grow this isn't an issue
-		callback(m_chunkIndices.load(std::memory_order_acquire));
+		std::shared_ptr<const Nz::UInt32[]> chunkIndices;
+		{
+			std::lock_guard lock(m_chunkIndicesMutex);
+			chunkIndices = m_chunkIndices;
+		}
+		callback(chunkIndices);
 	}
 
 	bool BlockLibrary::LoadFromString(std::string_view content, bool merge)
