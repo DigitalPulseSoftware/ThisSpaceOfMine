@@ -101,7 +101,7 @@ namespace tsom
 			void HandleEntityCreation(std::vector<Packets::Helper::EntityData>& entities, entt::handle entity, CreateEntityData&& createEntityData);
 			void HandleEntityDestruction(entt::handle entity);
 
-			static constexpr std::size_t MaxConcurrentChunkUpdate = 3;
+			static constexpr std::size_t MaxConcurrentChunkUpdate = 10;
 			static constexpr std::size_t FreeChunkIdGrowRate = 128;
 			static constexpr std::size_t FreeEntityIdGrowRate = 512;
 			static constexpr std::size_t FreeNetworkIdGrowRate = 64;
