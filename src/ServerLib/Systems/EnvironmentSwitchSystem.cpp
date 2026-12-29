@@ -11,6 +11,7 @@
 #include <Nazara/Core/Components/DisabledComponent.hpp>
 #include <Nazara/Core/Components/NodeComponent.hpp>
 #include <Nazara/Physics3D/Collider3D.hpp>
+#include <NazaraUtils/Hash.hpp>
 
 namespace tsom
 {
@@ -30,8 +31,15 @@ namespace tsom
 			if (!enterTrigger.enabled)
 				continue;
 
-			//if (DebugDrawInterface* debugDraw = m_ownerEnvironment->GetDebugDrawInterface())
-			//  debugDraw->DrawBox(static_cast<Nz::UInt64>(triggerEntity), 0.1f, enterTrigger.aabb, Nz::Color::Yellow());
+			/*if (DebugDrawInterface* debugDraw = m_ownerEnvironment->GetDebugDrawInterface())
+			{
+				std::size_t hash = Nz::HashCombine(debugDraw, static_cast<Nz::UInt64>(triggerEntity));
+
+				Nz::Boxf aabb = enterTrigger.aabb;
+				aabb.Translate(triggerNode.GetGlobalPosition());
+
+				debugDraw->DrawBox(hash, 0.1f, aabb, Nz::Color::Yellow());
+			}*/
 
 			for (auto&& [entity, entityNode, entityInstance, envSwitch] : entityView.each())
 			{
