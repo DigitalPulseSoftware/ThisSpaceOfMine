@@ -256,15 +256,13 @@ fn ComputeLighting(input: PBRInput) -> vec3[f32]
 	F0 = lerp(F0, albedo, input.metallic.xxx);
 
 	let albedoFactor = albedo / Pi;
-	let lightAmbient = 0.01;
+	let lightAmbient = 0.03;
 
 	for lightIndex in 0 -> Scene.directionalLights.lightCount
 	{
 		let light = Scene.directionalLights.lights[lightIndex];
 		let result = PhysicallyBased.ComputeDirectionalLight(light, eyeVec, albedoFactor, F0, input.normal, input.metallic, input.roughness);
 
-		let ambient = 0.06 * clamp01(0.6 + dot(normalize(input.worldPos), -light.direction));
-		ambient *= clamp01(sdRoundBox(input.worldPos, (32.0).xxx, 16.0) / 64.0);
 
 		let shadowFactor = 1.0;
 		const if (EnableShadowMapping)
@@ -276,7 +274,6 @@ fn ComputeLighting(input: PBRInput) -> vec3[f32]
 			}
 		}
 
-		lightAmbient = max(lightAmbient, ambient);
 		lightRadiance += shadowFactor * result.radiance;
 	}
 

@@ -324,15 +324,13 @@ fn ComputeLighting(color: vec4[f32], input: VertOut) -> vec4[f32]
 	F0 = albedo * metallic + F0 * (1.0 - metallic);
 
 	let albedoFactor = albedo / Pi;
-	let lightAmbient = 0.01;
+	let lightAmbient = 0.03;
 
 	for lightIndex in 0 -> Scene.directionalLights.lightCount
 	{
 		let light = Scene.directionalLights.lights[lightIndex];
 		let result = PhysicallyBased.ComputeDirectionalLight(light, eyeVec, albedoFactor, F0, normal, metallic, roughness);
 
-		let ambient = 0.06 * clamp(0.6 + dot(normalize(input.worldPos), -light.direction), 0.0, 1.0);
-		ambient *= clamp(sdRoundBox(input.worldPos, (32.0).xxx, 16.0) / 64.0, 0.0, 1.0);
 
 		let shadowFactor = 1.0;
 		if (light.shadowIndex != u32.Max)
@@ -341,7 +339,6 @@ fn ComputeLighting(color: vec4[f32], input: VertOut) -> vec4[f32]
 			shadowFactor = Shadow.ComputeDirectionalLightShadow(Scene.shadowAtlas, light, shadowAtlasEntry, input.worldPos);
 		}
 
-		lightAmbient = max(lightAmbient, ambient);
 		lightRadiance += shadowFactor * result.radiance;
 	}
 
