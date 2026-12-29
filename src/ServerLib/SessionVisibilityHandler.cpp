@@ -598,7 +598,10 @@ namespace tsom
 			chunkResetPacket.entityId = chunk.ownerId;
 			chunkResetPacket.tickIndex = tickIndex;
 
-			ChunkReadLock chunkReadLock(visibleChunk.chunk);
+			//ChunkReadLock chunkReadLock(visibleChunk.chunk);
+			// FIXME: A read lock would be necessary but may cause deadlock (due to chunk being locked and waited on)
+			// This will be replaced by generation-based chunks, avoiding most locks
+
 			if (visibleChunk.chunk->HasContent())
 			{
 				unsigned int blockCount = chunkSize.x * chunkSize.y * chunkSize.z;
@@ -623,7 +626,6 @@ namespace tsom
 				// Empty chunks are free in comparison
 				m_networkSession->SendPacket(chunkResetPacket);
 			}
-
 		}
 
 		// If we get there, we didn't hit the concurrent chunk limit, we can clear the chunk bitset
