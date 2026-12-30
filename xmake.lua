@@ -89,6 +89,7 @@ set_languages("cxx20")
 set_rundir(".")
 add_includedirs("include", "src")
 set_targetdir("./bin/$(plat)_$(arch)_$(mode)")
+add_rpathdirs("$ORIGIN")
 
 if is_mode("debug") then
 	add_defines("NAZARA_DEBUG")
@@ -279,8 +280,6 @@ target("TSOMServer", function ()
 	add_installfiles("serverconfig.lua.default", { prefixdir = "bin" })
 	add_installfiles("(database/**.sql)", { prefixdir = "bin" })
 	add_installfiles("(scripts/**.lua)", { prefixdir = "bin" })
-
-	add_rpathdirs("$ORIGIN")
 end)
 
 target("TSOMAssetCooker", function ()
@@ -332,8 +331,6 @@ if not has_config("serveronly") then
 			add_files("src/Game/resources.rc")
 		end
 
-		add_rpathdirs("$ORIGIN")
-
 		add_packages("nazaraengine", { components = { "widgets" }, public = true })
 		add_packages("libcurl", { links = {} })
 		if is_plat("macosx") then
@@ -368,8 +365,6 @@ if not has_config("serveronly") then
 			add_installfiles("(database/**.sql)", { prefixdir = "bin" })
 			add_installfiles("(scripts/**.lua)", { prefixdir = "bin" })
 			set_runargs("--dev-assets")
-
-			add_rpathdirs("$ORIGIN")
 
 			add_packages("frozen")
 			add_packages("nazaraengine", { components = { "widgets" }, public = true })
