@@ -964,6 +964,7 @@ namespace tsom
 			m_player->SendChatMessage("/respawn - Respawn at the default spawnpoint");
 			m_player->SendChatMessage("/tpplanet <planet_id/planet_name> - Teleport to the specified planet");
 			m_player->SendChatMessage("/planets - List the planets with their id/name");
+			m_player->SendChatMessage("/findleak - Show a path to the outside (when inside a ship)");
 			m_player->SendChatMessage("/fly - Toggle flying mode");
 			m_player->SendChatMessage("/spawnship [slot] - Spawn your ship from the specified slot (default: 0). Slot must be in [0;3[");
 
