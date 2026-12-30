@@ -11,12 +11,14 @@
 #include <CommonLib/GameConstants.hpp>
 #include <CommonLib/PhysicsConstants.hpp>
 #include <CommonLib/Planet.hpp>
+#include <CommonLib/Ship.hpp>
 #include <CommonLib/Components/ChunkComponent.hpp>
 #include <CommonLib/Components/ClassInstanceComponent.hpp>
 #include <CommonLib/Components/DistributionComponent.hpp>
 #include <CommonLib/Components/PlanetComponent.hpp>
 #include <CommonLib/Components/TickComponent.hpp>
 #include <CommonLib/Physics/QueryUtils.hpp>
+#include <CommonLib/Utility/SignedDistanceFunctions.hpp>
 #include <ServerLib/PlayerTokenAppComponent.hpp>
 #include <ServerLib/ServerEnvironment.hpp>
 #include <ServerLib/ServerInstance.hpp>
@@ -25,6 +27,7 @@
 #include <ServerLib/Components/DatabaseComponent.hpp>
 #include <ServerLib/Components/NetworkedComponent.hpp>
 #include <ServerLib/Components/ServerInteractibleComponent.hpp>
+#include <ServerLib/Components/ShipExteriorComponent.hpp>
 #include <Nazara/Core/ApplicationBase.hpp>
 #include <Nazara/Core/TaskSchedulerAppComponent.hpp>
 #include <Nazara/Core/Components/NodeComponent.hpp>
@@ -645,42 +648,195 @@ namespace tsom
 			});
 			return;
 		}
-		else if (message == "/regenchunk" && m_player->HasPermission(PlayerPermission::Admin))
+		else if (message == "/findleak")
 		{
 			entt::handle playerEntity = m_player->GetControlledEntityReference();
 			if (!playerEntity)
 				return;
 
+			const auto& characterController = m_player->GetCharacterController();
+			Nz::Quaternionf playerRotation = characterController->GetReferenceRotation();
+			Nz::Vector3f eyePos = characterController->GetEyePosition();
+
 			ServerInstance& serverInstance = m_player->GetServerInstance();
+
 			ServerEnvironment* currentEnvironment = ServerEnvironment::GetEnvironment(playerEntity);
-			if (currentEnvironment->GetType() != ServerEnvironmentType::Planet)
-				return;
 
-			ServerPlanetEnvironment* planetEnvironment = static_cast<ServerPlanetEnvironment*>(currentEnvironment);
-			if (!planetEnvironment)
-				return;
+			auto& physSystem = currentEnvironment->GetWorld().GetSystem<Nz::Physics3DSystem>();
 
-			Planet& planet = planetEnvironment->GetPlanet();
 
-			Nz::Vector3f playerPos = playerEntity.get<Nz::NodeComponent>().GetGlobalPosition();
-			ChunkIndices chunkIndices = planet.GetChunkIndicesByPosition(playerPos);
-
-			const BlockLibrary& blockLibrary = m_player->GetServerInstance().GetBlockLibrary();
-
-			if (Chunk* chunk = planet.GetChunk(chunkIndices))
+			struct IgnorePlayer : Nz::PhysObjectLayerFilter3D
 			{
-				std::optional<Nz::UInt32> planetId = planetEnvironment->GetDatabaseId();
-				serverInstance.GetThreadServerDatabase().GetAllPlanets([&](Database::Planet&& planetData)
+				bool ShouldCollide(Nz::PhysObjectLayer3D layer) const override
 				{
-					if (planetData.id == planetId)
-					{
-						//planet.GenerateChunk(blockLibrary, *chunk, planetData.seed, planetData.chunkCount, planetData.generatorName.data());
-						spdlog::info("regenerated chunk {};{};{}", chunkIndices.x, chunkIndices.y, chunkIndices.z);
-						return false;
-					}
-					return true;
-				});
+					return layer != Constants::ObjectLayerPlayer;
+				}
+			};
+			IgnorePlayer objectFilter;
+
+			Physics::RaycastHit hitInfo;
+			if (!Physics::RaycastClosest(physSystem, eyePos, eyePos + playerRotation * Nz::Vector3f::Down() * 5.f, &hitInfo, nullptr, &objectFilter) || !hitInfo.hitEntity || !hitInfo.hitEntity.any_of<ShipExteriorComponent>())
+			{
+				m_player->SendChatMessage("failed to find ship (stand inside of it and try again)");
+				return;
 			}
+
+			ServerShipEnvironment* shipEnv = hitInfo.hitEntity.get<ShipExteriorComponent>().ownerShip;
+			Ship& ship = shipEnv->GetShip();
+
+			DebugDrawInterface* debugDrawInterface = shipEnv->GetDebugDrawInterface();
+			if (!debugDrawInterface)
+			{
+				m_player->SendChatMessage("debug draw is disabled on this server, path can't be shown");
+				return;
+			}
+
+			Nz::Vector3f localPos = hitInfo.hitEntity.get<Nz::NodeComponent>().ToLocalPosition(eyePos);
+			ChunkIndices chunkIndices = ship.GetChunkIndicesByPosition(localPos);
+			Chunk* chunk = ship.GetChunk(chunkIndices);
+			if (!chunk)
+			{
+				m_player->SendChatMessage("you're outside of the ship");
+				return;
+			}
+
+			auto coordinates = chunk->ComputeCoordinates(localPos - ship.GetChunkPosition(chunk->GetIndices()));
+			if (!coordinates)
+			{
+				m_player->SendChatMessage("you're outside of the ship");
+				return;
+			}
+
+			// A* algorithm
+			struct Cell
+			{
+				bool closed = false;
+				bool open = false;
+				float fScore = Nz::Infinity(); //< Cost of getting from the start cell to the goal by passing by this cell
+				float gScore = Nz::Infinity(); //< Cost of getting from the start cell to this cell
+				std::size_t cameFrom = Nz::MaxValue();
+			};
+
+			std::vector<Cell> cells(Ship::ChunkSize * Ship::ChunkSize * Ship::ChunkSize);
+
+			std::size_t startId = chunk->GetBlockLocalIndex(*coordinates);
+
+			Nz::Boxf fullBox = shipEnv->ComputeBoundingBox();
+
+			auto Heuristic = [&](std::size_t cellId)
+			{
+				auto indices = chunk->GetBlockLocalIndices(cellId);
+				Nz::Vector3f blockOffset = (Nz::Vector3f(indices.x, indices.z, indices.y) - Nz::Vector3f(chunk->GetSize()) * 0.5f + Nz::Vector3f(0.5f)) * chunk->GetBlockSize();
+
+				float dist = sdRoundBox(blockOffset - fullBox.GetCenter(), fullBox.GetLengths() * 0.5f, 0.0f);
+				if (dist > 0.0f)
+					return -std::numeric_limits<float>::infinity(); //< Exterior = goal
+				else
+					return -dist;
+			};
+
+			std::vector<std::size_t> openList;
+			openList.push_back(startId);
+
+			cells[startId].open = true;
+			cells[startId].fScore = 0.0f;
+			cells[startId].gScore = 0.0f;
+
+			while (!openList.empty())
+			{
+				auto minElementIt = std::min_element(openList.begin(), openList.end(), [&](std::size_t lhs, std::size_t rhs) { return cells[lhs].fScore < cells[rhs].fScore; });
+				assert(minElementIt != openList.end());
+
+				std::size_t current = *minElementIt;
+				openList.erase(minElementIt);
+
+				cells[current].open = false;
+				cells[current].closed = true;
+
+				auto indices = chunk->GetBlockLocalIndices(current);
+				Nz::Vector3f blockOffset = (Nz::Vector3f(indices.x, indices.z, indices.y) - Nz::Vector3f(chunk->GetSize()) * 0.5f + Nz::Vector3f(0.5f)) * chunk->GetBlockSize();
+
+				if (!fullBox.Contains(blockOffset))
+				{
+					// This could be optimized but it's really not a big deal for now
+					std::vector<Nz::Vector3f> linePos;
+					auto AddPos = [&](std::size_t cellId)
+					{
+						auto indices = chunk->GetBlockLocalIndices(cellId);
+						spdlog::info("Cell indices: {};{};{}", indices.x, indices.y, indices.z);
+
+						Nz::Vector3f blockOffset = (Nz::Vector3f(indices.x, indices.z, indices.y) - Nz::Vector3f(chunk->GetSize()) * 0.5f + Nz::Vector3f(0.5f)) * chunk->GetBlockSize();
+						Nz::Vector3f pos = ship.GetChunkPosition(chunk->GetIndices()) + blockOffset;
+
+						if (!linePos.empty())
+							linePos.push_back(linePos.back());
+						else
+							linePos.push_back(pos);
+
+						linePos.push_back(pos);
+					};
+
+					AddPos(current);
+
+					std::size_t pathId = current;
+					while (cells[pathId].cameFrom != std::numeric_limits<std::size_t>::max())
+					{
+						pathId = cells[pathId].cameFrom;
+						AddPos(pathId);
+					}
+
+					std::size_t hash = Nz::HashCombine(shipEnv, std::string_view("Leak"));
+
+					debugDrawInterface->DrawLines(hash, 10.0f, linePos, Nz::Color::Red());
+					m_player->SendChatMessage("Found path");
+					return;
+				}
+
+				Nz::FixedVector<std::size_t, 26> neightbors;
+				{
+					for (const auto& offset : s_neighborChunkOffset)
+					{
+						if (offset.x == 0 && offset.y == 0 && offset.z == 0)
+							continue;
+
+						for (std::size_t i = 0; i < 3; ++i)
+						{
+							if (offset[i] < 0 && indices[i] == 0)
+								continue;
+
+							if (offset[i] > 0 && indices[i] >= Ship::ChunkSize - 1)
+								continue;
+						}
+
+						unsigned int blockIndex = chunk->GetBlockLocalIndex(Nz::Vector3ui(Nz::Vector3i32(indices) + offset));
+						if (chunk->GetBlockContent(blockIndex) == EmptyBlockIndex)
+							neightbors.push_back(blockIndex);
+					}
+				}
+
+				for (std::size_t neighbor : neightbors)
+				{
+					if (cells[neighbor].closed)
+						continue;
+
+					if (!cells[neighbor].open)
+					{
+						openList.push_back(neighbor);
+						cells[neighbor].open = true;
+					}
+
+					float newScore = cells[current].gScore + 1.0f;
+					if (newScore >= cells[neighbor].gScore)
+						continue;
+
+					// Best path until now
+					cells[neighbor].cameFrom = current;
+					cells[neighbor].gScore = newScore;
+					cells[neighbor].fScore = newScore + Heuristic(neighbor);
+				}
+			}
+
+			m_player->SendChatMessage("No leak found");
 			return;
 		}
 		else if (message == "/spawntree" && m_player->HasPermission(PlayerPermission::Admin))
