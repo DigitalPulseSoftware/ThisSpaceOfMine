@@ -171,13 +171,33 @@ namespace tsom
 		auto& ship = *m_shipEntity.get<ShipComponent>().ship;
 		ship.ForEachChunk([&](const ChunkIndices& chunkIndices, Chunk& chunk)
 		{
-			Nz::Boxf chunkBox(Nz::Vector3f(chunk.GetBlockSize() * Ship::ChunkSize));
-			chunkBox.Translate(ship.GetChunkPosition(chunkIndices));
+			ChunkReadLock readLock(&chunk);
 
-			if (boundingBox.IsValid())
-				boundingBox.ExtendTo(chunkBox);
-			else
-				boundingBox = chunkBox;
+			const auto& collisionMask = chunk.GetCollisionCellMask(0);
+			std::size_t blockIndex = 0;
+
+			// TODO: Optimize using bits ops
+			Nz::Vector3f sizeOffset = -Nz::Vector3f(chunk.GetSize()) * 0.5f + Nz::Vector3f(0.5f);
+			float blockSize = chunk.GetBlockSize();
+			Nz::Boxf blockBox(blockSize, blockSize, blockSize);
+			for (std::size_t z = 0; z < Ship::ChunkSize; ++z)
+			{
+				for (std::size_t y = 0; y < Ship::ChunkSize; ++y)
+				{
+					for (std::size_t x = 0; x < Ship::ChunkSize; ++x)
+					{
+						if (collisionMask.Test(blockIndex++))
+						{
+							Nz::Vector3f offset = (Nz::Vector3f(x, z, y) + sizeOffset) * blockSize;
+							Nz::Boxf blockExtents(offset - Nz::Vector3f(blockSize * 0.5f), Nz::Vector3f(blockSize));
+							if (boundingBox.IsValid())
+								boundingBox.ExtendTo(blockExtents);
+							else
+								boundingBox = blockExtents;
+						}
+					}
+				}
+			}
 		});
 
 		return boundingBox;
