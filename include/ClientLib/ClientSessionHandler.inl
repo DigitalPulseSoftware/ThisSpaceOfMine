@@ -7,6 +7,23 @@
 namespace tsom
 {
 	template<typename F>
+	void ClientSessionHandler::ForEachEnvironment(F&& callback, bool onlyRoot) const
+	{
+		for (Packets::Helper::EnvironmentId environmentIndex = 0; environmentIndex < m_environments.size(); ++environmentIndex)
+		{
+			auto& environmentOpt = m_environments[environmentIndex];
+			if (!environmentOpt)
+				continue;
+
+			if (onlyRoot && !std::holds_alternative<EnvironmentData::RootData>(environmentOpt->specData))
+				continue;
+
+			callback(environmentIndex);
+		}
+	}
+
+
+	template<typename F>
 	void ClientSessionHandler::ForEachPlayer(F&& callback) const
 	{
 		for (PlayerIndex index = 0; index < m_players.size(); ++index)

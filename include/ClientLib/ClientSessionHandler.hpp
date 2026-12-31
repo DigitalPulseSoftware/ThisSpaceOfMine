@@ -43,6 +43,7 @@ namespace tsom
 			ClientSessionHandler(NetworkSession* session, Nz::ApplicationBase& app, ConfigFile& config, Nz::EnttWorld& world, ClientBlockLibrary& blockLibrary);
 			~ClientSessionHandler();
 
+			template<typename F> void ForEachEnvironment(F&& callback, bool onlyRoot) const;
 			template<typename F> void ForEachPlayer(F&& callback) const;
 
 			inline entt::handle GetControlledEntity() const;

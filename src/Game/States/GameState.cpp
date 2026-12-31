@@ -1002,7 +1002,7 @@ namespace tsom
 
 		auto& cameraNode = m_cameraEntity.get<Nz::NodeComponent>();
 
-		/*if (std::size_t environmentId = stateData.sessionHandler->GetRootEnvironmentId(); environmentId != ClientSessionHandler::InvalidEnvironment)
+		/*stateData.sessionHandler->ForEachEnvironment([&](Packets::Helper::EnvironmentId environmentId)
 		{
 			constexpr float HalfCellSize = Constants::SpaceCellSize * 0.5f;
 
@@ -1010,7 +1010,7 @@ namespace tsom
 			aabb.Translate(stateData.sessionHandler->GetEnvironmentNode(environmentId)->GetGlobalPosition());
 
 			debugDrawer->DrawBox(aabb, Nz::Color::Magenta());
-		}*/
+		}, true);*/
 
 #if 0
 		if (Chunk* chunk = m_planet->GetChunkByPosition(cameraNode.GetPosition()))
@@ -1286,8 +1286,10 @@ namespace tsom
 			double mieScattering = 1.0 / std::sqrt(1.0 + (4.0 * sunRadius * sunRadius) / cameraToSun.GetSquaredLength());
 
 			double sunDistance;
+			Nz::Vector3f newDirectionalDir = Nz::Vector3f(cameraToSun.GetNormal(&sunDistance));
+
 			auto& sunLightNode = m_sunLightEntity.get<Nz::NodeComponent>();
-			sunLightNode.SetRotation(Nz::Quaternionf::RotationBetween(Nz::Vector3f::Forward(), Nz::Vector3f(cameraToSun.GetNormal(&sunDistance))));
+			sunLightNode.SetRotation(Nz::Quaternionf::RotationBetween(Nz::Vector3f::Forward(), newDirectionalDir));
 
 			auto& atmosphereScatteringCameraSettings = m_cameraEntity.get<AtmosphereScatteringCameraSettings>();
 			atmosphereScatteringCameraSettings.sunDir = m_sunLightEntity.get<Nz::NodeComponent>().GetBackward();
