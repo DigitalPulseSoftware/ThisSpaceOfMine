@@ -33,7 +33,6 @@ add_requires(
 	"lz4",
 	"hopscotch-map",
 	"nazarautils",
-	"nzsl[shared]",
 	"nlohmann_json",
 	"ordered_map",
 	"perlinnoise",
@@ -59,6 +58,7 @@ if has_config("serveronly") then
 			plugin_imgui = false
 		}
 	})
+	add_requires("nzsl[shared] >=1.2.2")
 end
 
 if is_plat("macosx") then
@@ -66,7 +66,6 @@ if is_plat("macosx") then
 end
 
 add_requireconfs("fmt", { debug = is_mode("debug") })
-add_requireconfs("nzsl", "**.nzsl", { version = "35d2812ee6005730d493536b29fca1aa23f474ee", override = true })
 
 -- Don't link with system-installed libs on CI
 if os.getenv("CI") then
@@ -78,6 +77,7 @@ add_rules("plugin.vsxmake.autoupdate")
 add_rules("dbgdll", "natvis")
 
 --set_policy("package.requires_lock", true)
+set_policy("package.sync_requires_to_deps", true)
 set_policy("install.strip_packagelibs", false)
 
 set_project("ThisSpaceOfMine")
