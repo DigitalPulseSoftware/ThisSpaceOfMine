@@ -16,18 +16,6 @@
 #include <frozen/string.h>
 #include <frozen/unordered_map.h>
 
-namespace Nz
-{
-	class Model;
-	class SoundBuffer;
-	class SoundDataSource;
-}
-
-SOL_BASE_CLASSES(Nz::Model, Nz::InstancedRenderable);
-SOL_BASE_CLASSES(Nz::SoundBuffer, Nz::SoundDataSource);
-SOL_DERIVED_CLASSES(Nz::InstancedRenderable, Nz::Model);
-SOL_DERIVED_CLASSES(Nz::SoundDataSource, Nz::SoundBuffer);
-
 namespace tsom
 {
 	namespace

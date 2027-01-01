@@ -12,10 +12,6 @@
 #include <Nazara/Core/StaticMesh.hpp>
 #include <NazaraUtils/FunctionTraits.hpp>
 
-SOL_BASE_CLASSES(Nz::SkeletalMesh, Nz::Submesh);
-SOL_BASE_CLASSES(Nz::StaticMesh, Nz::Submesh);
-SOL_DERIVED_CLASSES(Nz::Submesh, Nz::SkeletalMesh, Nz::StaticMesh);
-
 namespace tsom
 {
 	void AssetScriptingLibrary::Register(sol::state& state)

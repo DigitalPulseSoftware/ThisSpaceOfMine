@@ -192,6 +192,14 @@ namespace tsom
 
 namespace sol
 {
+	// Don't treat Nz::Flags as containers (despite having begin() and end())
+	template<typename E>
+	struct is_container<Nz::Flags<E>> : std::false_type {};
+
+	// Not sure why it's required for sol::var_wrapper as well
+	template<typename E>
+	struct is_container<sol::var_wrapper<Nz::Flags<E>>> : std::false_type {};
+
 	template<typename T>
 	struct lua_size<Nz::Box<T>> : std::integral_constant<int, 1> {};
 
